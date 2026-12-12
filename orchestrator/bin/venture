@@ -1,0 +1,7 @@
+#!/bin/sh
+# `venture <command>`: the lead toolkit (python3 -m orchestrator) from this checkout.
+# -P: never import from the cwd — a worker pane sits in a worktree with its own, older orchestrator/.
+# PYTHONPATH is set to this checkout only: an inherited one is dropped, or the lead could run
+# `PYTHONPATH=<state>/comments venture …` and load a sitecustomize.py it wrote there.
+here=$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)
+PYTHONPATH="$here" exec python3 -P -m orchestrator "$@"

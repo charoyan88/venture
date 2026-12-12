@@ -1,0 +1,180 @@
+# Copy to ~/.config/venture/orchestrator.toml (or point VENTURE_CONFIG at it). That is the default instance's config;
+# the lead of another instance <n> (VENTURE_INSTANCE=<n>) reads ~/.config/venture/<n>.toml, with only its own repos.
+# Every key is optional; an empty file runs with defaults.
+# Venture needs no secrets of its own: gh and claude keep their own logins. Never put tokens here or in a task body.
+# ~/.config/venture/.env (override: VENTURE_ENV) is only a path every agent is denied reading; nothing loads it.
+
+[board]
+# Where the task board lives: "files" (the only backend; Markdown files under the state dir, edited through
+# `venture board`).
+backend = "files"
+
+[update]
+# Off by default. When true, the lead wrapper (`venture update --auto`) pulls origin/main of this checkout before
+# each gate pass, runs install.sh and the tests, and restarts on the new code. `venture update` typed by hand
+# always runs.
+auto = false
+
+[repos]
+# The values shown here are Venture's own repo, as an example: replace them for your repos.
+# Value of the board's "Repo" field -> local checkout.
+"owner/venture" = "/path/to/venture"
+
+[repos_tools]
+# Extra Bash(...) rules for workers in this repo, on top of runner.ALLOWED_TOOLS: its test
+# and lint commands. The key must be in [repos]. A quality gate the worker cannot run is UNVERIFIED.
+"owner/venture" = [
+    "Bash(bash skills/inspect/tests/read-only-bash-hook.test.sh:*)",
+    "Bash(bash hooks/tests/orc-opus-reminder.test.sh:*)",
+    "Bash(bash hooks/tests/orc-opus-budget.test.sh:*)",
+    "Bash(bash hooks/tests/install.test.sh:*)",
+    "Bash(bash -n:*)",
+]
+
+[repos_read]
+# Extra places the commands of a worker in this repo may read, on top of its worktree and the system paths:
+# a toolchain or a venv under $HOME or /opt. Absolute paths; the key must be in [repos]. Never $HOME or a
+# parent of it. Workers run under Claude Code's sandbox, which denies every other read. Example:
+# "owner/venture" = ["/opt/toolchain"]
+
+[repos_max_file_mib]
+# The largest file (MiB) a worker's run may bring back from its clone, per repo. A bigger file is not taken and
+# keeps the branch's version, and the report says so. Default: the larger of 20 and the biggest file the branch has.
+# "owner/venture" = 50
+
+[repos_sandbox_tests]
+# false: this repo's tests cannot run in the sandbox (they need Docker or localhost). A rebase worker may then end
+# COMPLETE_UNVERIFIED and still be pushed (outcome Review, with an unverified note), and `venture merge` leaves the PR
+# to a human or a supervising Claude Code session (tests_outside): the tests run through [outside] after review,
+# not in the merge. Default: true.
+# "owner/app" = false
+
+[repos_base_branch]
+# The branch this repo's task branches start from, whose PRs go into it and which `venture merge` merges into.
+# Default: main. A branch other than main is created from a fresh origin/main when origin has none, and `venture
+# merge` merges main into it before every merge; only a human merges it into main. Never for the orchestrator's own
+# repo (it stays on main; the config refuses an entry there other than main). A branch name without `..`, `//`, a
+# trailing `/` or `.`, a component starting with `.` or ending in `.lock`, not `HEAD`, not under task/. A repo in
+# [automerge] github_mcp must have an entry here that is not main.
+# "owner/app" = "integration"
+
+[outside]
+# Fixed commands the lead may run for a worker, with the orchestrator's own access, by `venture run-outside --ref X
+# --name Y`. A worker can only ask for a name (`QUESTION: outside: <name>`); nothing it writes is ever run as a
+# command. Per repo (the key must be in [repos]) and name (lowercase letters, digits, - and _). `command` is split
+# like a shell would, with no shell. `runs_repo_files` (default true) means it executes files of the repo: it then
+# runs only after review GO, when the branch's diff is still the reviewed one, in a fresh clone of the branch, and
+# is refused otherwise. false: it runs in an empty temp directory at any time. `timeout_min` defaults to 30.
+# [outside."owner/app".app-pytest]
+# command = "app-pytest"
+# runs_repo_files = true
+# timeout_min = 30
+
+[limits]
+# Every worker spends the subscription limit: raise only on the data in runs.csv.
+max_parallel = 2
+task_timeout_min = 45
+max_turns = 60
+max_runs_per_day = 20
+# Lead session hands off (journal + exit) at this context size, in tokens.
+lead_context_limit = 250000
+# Idle: minutes between checks of the board (`venture gate`).
+idle_board_check_min = 60
+# `claude --model` of the worker session, the /dev orchestrator; its subagents take theirs from
+# .claude/agents/*.md.
+worker_model = "sonnet"
+# The independent PR reviewer.
+review_model = "opus"
+# `claude --effort` of the worker session. Workers load no user settings, so the level is set here.
+worker_effort = "high"
+# `claude --effort` of the planner (goal -> tasks): the only role that gets xhigh. The plan check, the reviewer,
+# the gate, the merge run and the sandbox canary set no effort of their own.
+planner_effort = "xhigh"
+# "stream": `claude -p` printing its steps as lines. "chat" (a Claude Code session in the herdr tab) is refused
+# while workers run confined: the run goes on in stream view with one line saying so. The lead is `claude -p`
+# either way.
+worker_view = "stream"
+
+[paths]
+# Default: logs/ of the instance's state dir (`venture paths --get state`; the default instance's is
+# ~/.local/state/venture/logs). Leave it unset for any other instance, or its logs would land in another's
+# directory.
+# log_dir = "~/.local/state/venture/logs"
+# Where `venture repo add` clones (its --root wins). Default: the directory that holds the venture checkout.
+# projects_root = "/path/to/projects"
+
+[automerge]
+# `venture merge` squash-merges a PR after review GO, a rebase onto the fresh base branch, the tests below and
+# green CI. Off by default. It needs `gh auth login`: without gh it refuses with no_gh (except for a repo in github_mcp).
+enabled = false
+# The `sensitive` list below is Venture's own repo, as an example: replace it for your repos.
+# A PR touching any of these is left to a human or a supervising Claude Code session. fnmatch patterns: `*` crosses `/`.
+sensitive = [
+    ".github/*",
+    "install.sh",
+    "hooks/*",
+    "orchestrator/lead-pane.sh",
+    "orchestrator/merge.py",
+    "orchestrator/autostart-install.sh",
+    "orchestrator/selfupdate.py",
+    "orchestrator/runner.py",
+    "orchestrator/lead.py",
+    "orchestrator/board.py",
+    "orchestrator/board_schema.py",
+    "orchestrator/instance.py",
+    "orchestrator/planner.py",
+    "orchestrator/tests/*",
+    "orchestrator/sandbox.py",
+    "orchestrator/config.py",
+    "orchestrator/review.py",
+    "orchestrator/cli.py",
+    "orchestrator/bin/venture",
+    "skills/venture-*",
+    "skills/orc-opus/*",
+    "CLAUDE.md",
+    "*/CLAUDE.md",
+    ".claude/docs/domain/*",
+    ".claude/agents/*",
+    ".claude/skills/*",
+    ".claude/hooks/*",
+    ".claude/settings*.json",
+    ".env",
+    "*/.env",
+]
+# [repos] names that have no gh access: for them `venture merge` reads the PR and its CI through the GitHub MCP and
+# makes the one last call, `merge_pull_request` (squash, only this head), through a `claude -p` that has that MCP
+# server and nothing else; Python then checks the PR is merged with exactly that head. Every other check stays the
+# same. Needs your `github` MCP server logged in (`claude mcp get github` shows
+# https://api.githubcopilot.com/mcp/). Workers never get it. Default: none.
+# Needs [repos_base_branch] for the same repo, set to a branch that is not main: nothing automatic merges into a
+# repo's main, so a name listed here without one is a config error. Set both together.
+# github_mcp = ["owner/app"]
+github_mcp = []
+
+[automerge.tests]
+# The commands shown are Venture's own repo's tests, as an example: replace them for your repos.
+# The full project tests per [repos] entry, run by `venture merge` in a fresh clone of the rebased branch, inside
+# Claude Code's sandbox (a small script runs them one after the other, no shell, no access outside the clone; the
+# toolchain's places go to [repos_read]). The sandbox check must have passed.
+# Not derived from [repos_tools]: those are permission rules for workers, not commands to run.
+# No commands for a repo means no merge: it is left to a human or a supervising Claude Code session (no_tests).
+"owner/venture" = [
+    "python3 -m unittest discover orchestrator/tests",
+    "bash skills/inspect/tests/read-only-bash-hook.test.sh",
+    "bash hooks/tests/orc-opus-reminder.test.sh",
+    "bash hooks/tests/orc-opus-budget.test.sh",
+    "bash hooks/tests/install.test.sh",
+    "bash -n install.sh",
+    "bash -n hooks/orc-opus-reminder.sh",
+    "bash -n hooks/orc-opus-budget.sh",
+    "bash -n hooks/tests/orc-opus-reminder.test.sh",
+    "bash -n hooks/tests/orc-opus-budget.test.sh",
+    "bash -n hooks/tests/install.test.sh",
+    "bash -n orchestrator/herdr-up.sh",
+    "bash -n orchestrator/lead-pane.sh",
+    "bash -n orchestrator/autostart-install.sh",
+    "bash -n orchestrator/bin/venture",
+    "bash -n skills/inspect/read-only-bash-hook.sh",
+    "bash -n skills/inspect/render-read-only-hook.sh",
+    "bash -n skills/inspect/tests/read-only-bash-hook.test.sh",
+]

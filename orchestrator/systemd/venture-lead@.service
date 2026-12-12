@@ -1,0 +1,15 @@
+[Unit]
+Description=Venture lead of instance %i: herdr server, workspace venture_%i, pane lead_%i
+
+[Service]
+Type=oneshot
+# The server and the lead must outlive this oneshot unit.
+KillMode=process
+TimeoutStartSec=120
+User=root
+Environment=HOME=/root
+Environment=SHELL=/bin/bash
+Environment=LANG=C.UTF-8
+Environment=PATH=/root/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=VENTURE_INSTANCE=%i
+ExecStart=/bin/bash @REPO@/orchestrator/herdr-up.sh %i

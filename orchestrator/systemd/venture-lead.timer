@@ -1,0 +1,9 @@
+[Unit]
+Description=Start the Venture lead at boot and restart it if it fell
+
+[Timer]
+OnBootSec=20s
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target
