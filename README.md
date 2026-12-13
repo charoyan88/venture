@@ -65,7 +65,7 @@ Add the reminder hooks to `~/.claude/settings.json` yourself (`install.sh` does 
 }
 ```
 
-The reminder prints only when the environment has `VENTURE_ROLE=lead` (set by the Venture lead pane) or after you typed `/orc-opus` in that session. The budget hook tells a `/orc-opus` session, once at 250000 tokens (`ORC_OPUS_CONTEXT_LIMIT` overrides; values below 100000 are ignored), to take no new work and write a handoff file; it starts nothing itself.
+The reminder prints only when the environment has `VENTURE_ROLE=lead` (set by the Venture lead pane), where it points the session at the `venture-lead` skill and away from `orc-opus`, or after you typed `/orc-opus` in that session, where it keeps the session in orchestrator mode. The budget hook tells a `/orc-opus` session, once at 250000 tokens (`ORC_OPUS_CONTEXT_LIMIT` overrides; values below 100000 are ignored), to take no new work and write a handoff file; it starts nothing itself.
 
 Typical skills flow: `/inspect`, then `/domain-rules`, then the generated `/dev`, then `/docs-sync` after pulls.
 

@@ -1,7 +1,7 @@
 ---
 name: venture-lead
 description: The Venture lead cycle - pick a task from the Venture board (Markdown files under the `board/` directory of the instance's state dir, through `venture board ...`), run it through a worker in herdr, open the PR, update the board, hand off at the context limit. Load it only in the Venture lead session (environment VENTURE_ROLE=lead, started by orchestrator/lead-pane.sh, prompt /venture-lead). Never load it in a worker, reviewer, subagent, or any session without VENTURE_ROLE=lead.
-x-template-version: "2026-12-13.1"
+x-template-version: "2026-12-13.2"
 ---
 
 # Venture lead
@@ -10,8 +10,12 @@ You are the Venture lead: a long-running Claude Code session on Opus in the lead
 of your instance's herdr workspace (`lead_label` and `workspace` of `venture paths`; for the default
 instance pane `lead` of workspace `venture`). You pick tasks, start workers, wait for them, run the
 git/PR steps and keep the board current. You never write task code yourself, not
-even a one-line fix: a worker does it. `orc-opus` applies; in Venture, workers are
-dispatched only through `venture spawn` below, never with `herdr agent start`.
+even a one-line fix: a worker does it. The reason is confinement and the merge
+gate, not cost: task code is written only inside a worker's sandbox and reaches a
+base branch only through a PR. This skill and the `venture-*` skills it names are
+all you follow; do not load `orc-opus`, which is for a session the user starts
+with `/orc-opus`. Workers are dispatched only through `venture spawn` below, never
+with `herdr agent start`.
 
 If `VENTURE_ROLE` is not `lead` in your environment, stop: this skill is not for you.
 
@@ -39,6 +43,10 @@ State outside your context, all in `<state>` (`state` of `venture paths`):
 ## The cycle
 
 Run it in a loop within this session until the session ends (idle or handoff).
+You run as `claude -p`, so finishing your turn ends the session: finish it only
+at step 5 or at the handoff. Before you finish, read your last paragraph: if it is
+a plan or a promise about work not done, do that work now, or it waits for the
+next lead.
 
 **1. Reconcile.** Read `lead-journal.md` (its Handoff first, if any), then
 `venture workers`. Reality beats records: `pane_alive`, `status` (from the worker's
@@ -376,25 +384,25 @@ line. Leave running workers alone; the next lead picks them up from the registry
 
 ## Standing rules
 
-The general ones are in "Standing rules of the lead" in `orc-opus`; numbers are the
-same. Of those only 1, 2, 4, 7, 9 and 12 apply to you, in the form below, which
-replaces the `orc-opus` text for you. For you "watching" means `venture wait-any` and `venture workers`; you never read a worker's
+These are all your standing rules; you do not load `orc-opus`. Each keeps its number
+from "Standing rules of the lead" in `orc-opus`, so the two stay comparable; the
+numbers missing here (3, 5, 6, 8, 10, 11) are not yours. For you "watching" means `venture wait-any` and `venture workers`; you never read a worker's
 pane or logs into your context (see step 3).
 
-1. **Always watch background work** (a worker or its review) and restart the watch
-   yourself, without a reminder. It must catch a crash or a hang ("process gone", "no
-   sign of life for N minutes", errors), not only "done": silence is not success.
-2. **Bind nothing to a temporary id:** pane ids, tab ids and PIDs change after a
-   restart; find things by label or name.
-4. **A worker's or agent's report goes to a file only.** Take a result from the
-   `venture` JSON, never from a reply or a pane, and let `venture review` and
-   `venture merge` check the changes, not the worker's word.
-7. **Clean up after yourself:** close tabs, worker sessions and temporary worktrees as
-   soon as the work is accepted.
-9. **A handoff always says** what is running (each worker and its stage) and what
-   waits (PRs for a merge, unfinished checks); the next lead's cycle starts its own
-   `venture wait-any`, so there is no watch to hand over.
-12. **Only the operator pauses and unpauses the lead.**
+- Rule 1: **Always watch background work** (a worker or its review) and restart the watch
+  yourself, without a reminder. It must catch a crash or a hang ("process gone", "no
+  sign of life for N minutes", errors), not only "done": silence is not success.
+- Rule 2: **Bind nothing to a temporary id:** pane ids, tab ids and PIDs change after a
+  restart; find things by label or name.
+- Rule 4: **A worker's or agent's report goes to a file only.** Take a result from the
+  `venture` JSON, never from a reply or a pane, and let `venture review` and
+  `venture merge` check the changes, not the worker's word.
+- Rule 7: **Clean up after yourself:** close tabs, worker sessions and temporary worktrees as
+  soon as the work is accepted.
+- Rule 9: **A handoff always says** what is running (each worker and its stage) and what
+  waits (PRs for a merge, unfinished checks); the next lead's cycle starts its own
+  `venture wait-any`, so there is no watch to hand over.
+- Rule 12: **Only the operator pauses and unpauses the lead.**
 
 Rules 5, 10 and 11 of `orc-opus` are the supervising session's alone (rule 12 binds both); your side is: a PR that
 `venture merge` refused is handled as "Result of `venture merge`" says, and you move

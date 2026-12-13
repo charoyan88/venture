@@ -9,7 +9,7 @@
 | `skills/inspect/` | Inspector plus its templates (`skills/inspect/dev-template.md`, `skills/inspect/domain-template.md`, `skills/inspect/read-only-bash-hook.sh`) |
 | `skills/venture-*` | Steps of the lead session; each wraps `venture <command>` plus board actions (`venture board …`) |
 | `skills/_shared/secret-paths.md` | Secret list shared by `/inspect`, `/docs-sync`, `/domain-rules` |
-| `hooks/orc-opus-reminder.sh` | SessionStart and UserPromptSubmit hook for orchestrator mode |
+| `hooks/orc-opus-reminder.sh` | SessionStart and UserPromptSubmit hook: keeps a `/orc-opus` session in orchestrator mode and points the Venture lead (`VENTURE_ROLE=lead`) at `venture-lead` |
 | `hooks/orc-opus-budget.sh` | PostToolUse hook: context budget of a `/orc-opus` session, standalone (no `orchestrator` import, no `venture`); `install.sh` wires it into `~/.claude/settings.json` |
 | `hooks/agent-confine.sh` | PreToolUse hook: confines the Agent-tool subagents of any session to their project (Read, Grep, Glob, Edit, Write, NotebookEdit, TodoWrite, SubagentHandback; Bash only as one read-only search command `rg`/`grep`/`find`/`ls`/`cat`/`head`/`tail`/`wc` with single-quoted patterns and project-confined paths; no MCP); standalone, wired by `install.sh`; allows everything when the call has no `agent_id` |
 | `orchestrator/` | The dispatcher package; `python3 -m orchestrator <command>` or `orchestrator/bin/venture <command>` |

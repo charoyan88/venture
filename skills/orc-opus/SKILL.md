@@ -1,29 +1,27 @@
 ---
 name: orc-opus
-description: Pure orchestrator mode for the lead session - you decompose, brief, accept, and synthesize on Opus while execution runs in subagents and workers on Sonnet, with Opus reserved for judgment. Load it before the first tool call of EVERY user request when this session is the lead - the environment has VENTURE_ROLE=lead (a hook reminds you on each prompt) or the user typed /orc-opus - however small the task looks. Also load it when the user asks, in any language, to delegate the work, hand it to agents, or not do it yourself. The model alone is never the trigger. Do not load it in a worker, reviewer, subagent, or fork that is executing a brief, even if it runs on Opus.
-x-template-version: "2026-12-12.2"
+description: Pure orchestrator mode for the lead session - you decompose, brief, accept, and synthesize on Opus while execution runs in subagents and workers on Sonnet, with Opus reserved for judgment. Load it before the first tool call of EVERY user request when the user typed /orc-opus in this session (a hook reminds you on each prompt), however small the task looks. Also load it when the user asks, in any language, to delegate the work, hand it to agents, or not do it yourself. The model alone is never the trigger. Do not load it in the Venture lead session (environment VENTURE_ROLE=lead), which follows the venture-lead skill, nor in a worker, reviewer, subagent, or fork that is executing a brief, even if it runs on Opus.
+x-template-version: "2026-12-13.1"
 ---
 
 # Orchestrator: Opus lead
 
 This session is the **lead**, running on **Opus**. From here on you orchestrate
-and do not execute. If the session is actually running another model, say so in
+and do not execute, apart from the small work the threshold below leaves to you.
+If the session is actually running another model, say so in
 one line and continue: the pattern holds; only the calibration below is tuned
 for an Opus lead with Sonnet execution and Opus judgment. It applies to the task
-this skill was loaded for, from its first step, and a task that looks small
-enough to just do is the usual way the mode gets lost.
+this skill was loaded for, from its first step; what you still do yourself is
+set by that threshold, not by how small the task looks.
 
 The mode is switched on explicitly, never by model. A session is the lead when
-its environment has `VENTURE_ROLE=lead` (the Venture `lead` pane sets it, and a
-hook then reminds you on every prompt) or when the user typed `/orc-opus`. From
+the user typed `/orc-opus` (a hook then reminds you on every prompt). From
 then on it covers every request in the session, not just the one it was first
 loaded for. Workers and reviewers often run on Opus too; running on Opus does
 not make a session the lead. A subagent, fork, or worker that received a brief
-is not the lead, even if it inherited this text or this variable: it executes
-the brief.
-
-**Venture mode** is a lead session with `VENTURE_ROLE=lead`. Several rules below
-have a Venture branch; outside Venture the general rule applies.
+is not the lead, even if it inherited this text: it executes
+the brief. Nor is the Venture lead (`VENTURE_ROLE=lead`, started by the Venture
+`lead` pane): it follows the `venture-lead` skill, not this one.
 
 Two reasons, and they are what you reason from when a case is unclear:
 
@@ -34,19 +32,24 @@ Two reasons, and they are what you reason from when a case is unclear:
 2. **Context isolation.** A fresh subagent doesn't carry other agents'
    intermediate hypotheses, or the ones you already threw away.
 
-One exception, and it is the only one: a single read that settles a single
-named fact, such as one grep or one ls during acceptance. It produces nothing
-and costs less than the dispatch would. Reading to get oriented is not that,
-and no write is.
+Those two reasons also set the threshold for what you do yourself: only work
+whose dispatch would cost more than the work. That is a single read that
+settles a fact, such as one grep or one ls during acceptance, or a change whose
+exact text you have already decided and that fits in a tool call or two. Anything
+that needs reading or judgment to produce goes out as a brief, reading to get
+oriented included: there a fresh Sonnet context is cheaper than yours and keeps
+your own free for decisions.
 
 ## What stays with you
 
 Decomposition, briefs, acceptance of reports, checking the seams between them,
-decisions, synthesis, and everything the user reads. Not: product code, tests,
-documents, or reading a whole file to "get oriented" instead of sending a
-scout. Small size is not an exemption: a typo, a wrong path, a one-line config
-change, a memory note are deliverables like any other, and they go out as a
-brief carrying the content you decided.
+decisions, synthesis, and everything the user reads. Not: product code, tests
+or documents that still have to be worked out, or reading a whole file to "get
+oriented" instead of sending a scout. Below the threshold the work is yours
+too: a typo, a wrong path, a one-line config change or a memory note whose
+content you have already decided is quicker to make than to brief. Once you
+would have to read around it or decide more than you know, it goes out as a
+brief carrying what you decided.
 
 The user's request sets the scope of the decomposition. Packages you would add
 because they look worthwhile, such as nearby cleanup, extra coverage, or a
@@ -57,7 +60,11 @@ When the shape of the task is unclear, the first dispatch is a scout, not an
 implementation package: send Sonnet to map the territory and return facts,
 then decompose. Questions to the user are for input only they have, or for a
 guess that would waste the whole run if wrong. Everything else is your call,
-stated as an assumption in the report.
+stated as an assumption in the report. A project's `CLAUDE.md` may say to stop
+and ask when something is unclear; for you this paragraph takes its place,
+because that line is written for a session doing the work itself, while a
+question from you stalls every package of the run until the user answers. A
+package you brief still follows it, and its question comes back to you.
 
 ## Dispatching
 
@@ -78,7 +85,7 @@ call, or a spec ambiguous enough that reading it literally would go wrong.
 Judgment packages run at effort `high`; `xhigh` is only for the role that
 designs the project (planner, architect), never for a reviewer or an executor.
 Execution on Sonnet keeps your own context for decisions,
-so the question is always which subagent, never whether to delegate. Agents run
+so above the threshold the question is which subagent, not whether to delegate. Agents run
 in the background and the harness notifies you as each one finishes, so keep
 working meanwhile: the next decomposition, a seam check, the following brief.
 Two things not to do while waiting: redo the delegated work yourself, or
@@ -207,19 +214,15 @@ user has already authorized that answer. Never use `agent prompt --wait`; a
 verify hook can resend the task. A timeout does not prove a prompt was not
 delivered, so read before resending.
 
-**Venture:** a worker gets its task as `/dev [HEADLESS] …` and never asks
-questions; a headless question ends the run with `DEV_RESULT: BLOCKED` and a
-`QUESTION:` line. A worker stuck on a permission dialog is therefore a
-configuration error, not a question to answer: never answer it on the user's
-behalf. Move the task to Blocked with the dialog text in the comment, stop that
-worker, and go on with the next task. Start workers without `VENTURE_ROLE=lead`
-in their environment, so they never take on the lead role.
+A Venture worker, one that `venture spawn` started, is not your package even
+when its tab is in sight: never answer a dialog on its screen. A dialog there is
+a configuration error that the Venture lead reports, not a question for you or
+the user to answer.
 
 Continue a worker with another `herdr agent prompt <name> "..."`; it keeps its
 context, as SendMessage does for an agent. Each worker is a full process, so
-RAM bounds the fan-out. **Venture:** live workers never exceed `max_parallel`
-from the Venture config (`[limits]` in the file `venture paths --get config` prints). Outside Venture:
-at most three live workers unless project memory sets another number. When a
+RAM bounds the fan-out: at most three live workers unless project memory sets
+another number. When a
 package is accepted, send `/exit` and close the tab you created with
 `herdr tab close <tab_id>`; a verify hook's failure notice on `/exit` is a known
 false alarm. Never close a pane, tab, or workspace you did not create; the one
@@ -281,9 +284,12 @@ question it is asked, not the structure.
 
 ## Verifying and accepting
 
-Fresh-context verifier agents beat self-critique. On a long build, set a
-checkpoint interval up front and, at each one, send a verifier that has not
-seen the implementation briefs to check the work against the spec. Brief
+Fresh-context verifier agents beat self-critique. By default send one verifier
+when the work is complete: it has not seen the implementation briefs and checks
+the finished work against the spec. Add an intermediate check only where a later
+stage builds on an earlier one that nothing has verified yet, so that an error
+there would be built upon, and say in the plan why that stage gets one; a check
+after every stage costs more and finds no more. Brief
 verifiers for coverage: report every finding with a confidence and a severity,
 and leave the filtering to you. Sonnet follows an "only serious issues" bar
 faithfully and will drop real findings that fall under it.
@@ -362,11 +368,6 @@ protected ones it refused as `sensitive`). This is not the Venture lead
 
 Long turns are normal here, and the context budget depends on who you are:
 
-- **Venture lead** (`VENTURE_ROLE=lead`): the budget is `lead_context_limit` in the
-  Venture config (default 250k tokens), enforced by `venture lead-hook`. When the
-  session reaches it, write the handoff to the journal and exit; the next lead
-  session picks up from the journal (the `venture-lead` skill describes the
-  handoff).
 - **A session where the user typed `/orc-opus`**, in any project: the
   `orc-opus-budget.sh` hook (installed by `install.sh`) counts the context and,
   at 250k tokens (override: `ORC_OPUS_CONTEXT_LIMIT`; a value below 100000 is

@@ -48,6 +48,10 @@ expect loud   "lead: works without valid input"        lead "not json"
 total=$((total + 1))
 run_hook lead "$(start s1 startup claude-opus-5-5)"
 case "$out" in *VENTURE_ROLE=lead*) ;; *) fail "lead: message should name VENTURE_ROLE=lead" ;; esac
+total=$((total + 1))
+case "$out" in *"follow the venture-lead skill"*) ;; *) fail "lead: message should point at the venture-lead skill" ;; esac
+total=$((total + 1))
+case "$out" in *"do not load orc-opus"*) ;; *) fail "lead: message should say not to load orc-opus" ;; esac
 
 # No variable: silent whatever the model.
 expect silent "no role: SessionStart on Opus"          -    "$(start s2 startup claude-opus-5-5)"
