@@ -61,7 +61,7 @@ One **instance** (`VENTURE_INSTANCE`, default `venture`) is one lead with its ow
 
 Goals take a separate path: a Ready goal (and, at most once a day per repo, Backlog findings) wakes the lead through the gate, and the lead runs `venture planner` instead of `branch`; a goal's own tasks then enter the flow above as Ready rows; a task that covers a finding waits in Backlog until a human moves it to Ready. The lead files a "not a blocker, but worth doing" note with `venture finding`; it never creates a task or a goal itself.
 
-`runner.build_prompt` sends `/dev [HEADLESS]` when the clone has `.claude/skills/dev`; otherwise it sends the spec plus the `DEV_RESULT` contract.
+`runner.build_prompt` sends `/dev [HEADLESS]` when the clone has `.claude/skills/dev`, with `[DISPATCHER-REVIEW]` when `venture review` follows (the worker run and the review fix, not the rebase worker), and /dev then skips its in-worker reviewer so `venture review` is the single completion review; otherwise it sends the spec plus the `DEV_RESULT` contract.
 
 ## Worker checkout: clone, copy, snapshot, intake
 

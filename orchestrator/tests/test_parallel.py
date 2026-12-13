@@ -350,6 +350,10 @@ class RebaseTest(ParallelBase):
     def rows(self):
         return report.load_runs(self.config.log_dir)
 
+    def test_the_rebase_worker_is_not_told_a_dispatcher_review_follows(self):
+        self.run_rebase(self.resolve)
+        self.assertFalse(self.seen.get("dispatcher_review", False))
+
     def test_success_pushes_onto_main_with_the_worktree_gone(self):
         out = self.run_rebase(self.resolve)
         self.assertEqual((out["outcome"], out["reason"]), ("Review", None))

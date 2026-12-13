@@ -651,6 +651,19 @@ class TakeTest(LeadTestBase):
                 contextlib.redirect_stdout(io.StringIO()):
             return lead.cmd_worker_run(self.config, "VEN-14")
 
+    def test_the_worker_is_told_the_dispatcher_reviews_its_result(self):
+        self.spawned()
+        seen = {}
+
+        def fake(clone, title, spec, log_dir, **kwargs):
+            log_dir.mkdir(parents=True, exist_ok=True)
+            seen.update(kwargs)
+            return {"status": "COMPLETE", "question": None, "timed_out": False}
+
+        with mock.patch.object(lead.runner, "run_claude", side_effect=fake), contextlib.redirect_stdout(io.StringIO()):
+            lead.cmd_worker_run(self.config, "VEN-14")
+        self.assertIs(seen.get("dispatcher_review"), True)
+
     def test_the_clone_becomes_the_intake_and_is_gone(self):
         seen = []
         result = self.run_worker(lambda c: (seen.append(c), (c / "new.txt").write_text("n\n")))

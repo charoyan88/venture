@@ -1,6 +1,6 @@
 ---
 name: dev
-description: Full development cycle orchestrator for this project. Runs analyzer → architect → design-reviewer → programmer → reviewer → test-writer → docs-maintainer for a given task. Use for features and non-trivial bug fixes.
+description: Full development cycle orchestrator for this project. Runs analyzer → architect → design-reviewer → programmer → reviewer (skipped when Venture's dispatcher reviews) → test-writer → docs-maintainer for a given task. Use for features and non-trivial bug fixes.
 disable-model-invocation: true
 argument-hint: "[task description]"
 x-template-version: "{{TEMPLATE_VERSION}}"
@@ -17,7 +17,7 @@ This `/dev` is per-project. Universal logic is regenerated wholesale by the insp
 
 ## Non-interactive mode
 
-`/dev` runs **headless** when the task text passed to it starts with the marker `[HEADLESS]` (leading whitespace ignored). Set `HEADLESS = true`, strip the marker, and use the rest as the task text for Step 1. Otherwise `HEADLESS = false` and every rule below is ignored. After stripping `[HEADLESS]`, if the remaining text starts with `[DISPATCHER-REVIEW]` (leading whitespace ignored), set `DISPATCHER_REVIEW = true` and strip it too; otherwise `DISPATCHER_REVIEW = false`. The marker is sent only by Venture's dispatcher and means it reviews the final diff itself. Headless runs are launched by a dispatcher (e.g. `claude -p "/dev [HEADLESS] …"`); nobody can answer a question, so the run must never wait for one and never guess an answer.
+`/dev` runs **headless** when the task text passed to it starts with the marker `[HEADLESS]` (leading whitespace ignored). Set `HEADLESS = true`, strip the marker, and use the rest as the task text for Step 1. Otherwise `HEADLESS = false` and every rule below is ignored. After stripping `[HEADLESS]`, if the remaining text starts with `[DISPATCHER-REVIEW]` (leading whitespace ignored), set `DISPATCHER_REVIEW = true` and strip it too; otherwise `DISPATCHER_REVIEW = false`. `DISPATCHER_REVIEW` is always false when `HEADLESS` is false. The marker is sent only by Venture's dispatcher and means it reviews the final diff itself. Headless runs are launched by a dispatcher (e.g. `claude -p "/dev [HEADLESS] …"`); nobody can answer a question, so the run must never wait for one and never guess an answer.
 
 In headless mode:
 
@@ -63,7 +63,7 @@ If no task text was passed, ask two questions, one at a time:
 
 Store as `CONTEXT` and `TASK`.
 
-**Headless:** the task text is whatever follows the `[HEADLESS]` marker; `CONTEXT` defaults to `null` as above. If nothing follows the marker, do not ask — stop **Blocked** with `QUESTION: No task text was passed after [HEADLESS] — what should /dev implement?`.
+**Headless:** the task text is whatever follows the `[HEADLESS]` and `[DISPATCHER-REVIEW]` markers; `CONTEXT` defaults to `null` as above. If nothing follows the markers, do not ask — stop **Blocked** with `QUESTION: No task text was passed after [HEADLESS] — what should /dev implement?`.
 
 ## Step 1.5: Resolve Domain Context
 
@@ -78,7 +78,7 @@ d. `DOMAIN_DOCS` = list of matched files. If non-empty, tell the user which file
 
    **Overlap note (many domain files):** `aliases` are recall-first by design, so a broad task may match several files at once. That is acceptable — load them all. But if a single task pulls in **four or more** domain files, say so explicitly to the user ("this task matched 5 domain areas: ..."), because that many simultaneous invariants usually means either the task is too large for one `/dev` run (suggest splitting) or some `aliases` lists have drifted into over-broad overlap (suggest a human review of the domain frontmatter, then `/inspect` to refresh the table). Do not silently proceed under a large pile of domain docs. **Headless:** this is a note, not a question — load them all, continue, and repeat the note in the Step 9 summary.
 e. If `DOMAIN_DOCS` is empty:
-   - Domain-sensitive (`yes` or `not-probed`): re-read every file's **Scope** sentence and judge whether the task could plausibly touch that area. Only **stop and ask the user** when a Scope is genuinely borderline ("this might touch <area> — confirm whether <invariant concern> applies"). **Headless:** stop **Blocked** with that question as the `QUESTION:` line. Otherwise continue to **Step 2** and tell the architect/reviewer to confirm "no domain invariant applies" during their read. Do **not** halt on every keyword miss — that just trains rubber-stamping, and Step 5's `enforced-in` safety net still catches anything missed.
+   - Domain-sensitive (`yes` or `not-probed`): re-read every file's **Scope** sentence and judge whether the task could plausibly touch that area. Only **stop and ask the user** when a Scope is genuinely borderline ("this might touch <area> — confirm whether <invariant concern> applies"). **Headless:** stop **Blocked** with that question as the `QUESTION:` line. Otherwise continue to **Step 2** and tell the architect (and the reviewer, when Step 6 runs) to confirm "no domain invariant applies" during their read. Do **not** halt on every keyword miss — that just trains rubber-stamping, and Step 5's `enforced-in` safety net still catches anything missed.
    - Non-sensitive: proceed silently to **Step 2**.
 
 **When in doubt, include.** False positives are cheap (one extra file read); false negatives violate invariants silently. The `enforced-in` paths are **not** used for selection here — they are the **safety net** in Step 5, where the files a task actually changed are matched against them regardless of how Step 1.5 resolved.
