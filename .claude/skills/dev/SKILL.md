@@ -104,7 +104,7 @@ Also decide whether **Step 2.5 (analyzer)** should run — a **separate** decisi
 
 Also check the **Project workflows** block at the end of this step: if the task matches a workflow the project mandates for that kind of work (e.g. a UI/design process, a ticket-resolution skill), follow its routing instead of — or in addition to — the default steps, as the block says.
 
-State classification and reasoning (architect: yes/no, analyzer: yes/no, project workflow: none/<name>) before proceeding.
+Record the classification with a one-line reason (architect: yes/no, analyzer: yes/no, project workflow: none/<name>) before proceeding.
 
 <!-- BEGIN GENERATED SECTION — managed by project inspection run -->
 
@@ -221,6 +221,8 @@ There is no linter or formatter in this repo.
 
 ## Step 6: Reviewer
 
+**Headless:** skip this step entirely — the dispatcher's own review (`venture review`) is the single completion check, and an extra in-worker reviewer pass only adds cost.
+
 Produce `DIFF` yourself — the reviewer has no shell: `git diff -- <CHANGED_FILES>` for tracked files, plus the full content of every new untracked file in `CHANGED_FILES` (`git diff --no-index /dev/null <file>`, or read it). Exclude anything in `BASELINE_DIRTY` that this run did not touch; for a file that was already dirty, include only the hunks this run added.
 
 Invoke `reviewer` with: `TASK`, `CHANGED_FILES`, `DIFF`, `DOMAIN_DOCS`, and the architect's full recommendation if `ARCHITECT_RAN` is true (the reviewer's Reuse Compliance check verifies the architect's Options section against it).
@@ -237,7 +239,7 @@ Instructions: write tests **only for this task**, not the full suite. Run **only
 
 If new tests fail → programmer fixes the implementation (not the tests, unless a test itself is wrong) → re-run new tests. Max 2 iterations. After 2 → **stop and report using the Step 9 summary format** (mark incomplete, show the failing tests).
 
-If any implementation fix happened in this step, the code has changed since Step 6's review — once the new tests pass, invoke `reviewer` for a **focused delta pass** on only the files those fixes touched (pass a fresh `DIFF` for them) (same verdict rules, blocking issues only; one pass). A BLOCK here routes back to the programmer and counts against the Step 6 iteration budget.
+If any implementation fix happened in this step (and `HEADLESS` is false — headless skips this pass), the code has changed since Step 6's review — once the new tests pass, invoke `reviewer` for a **focused delta pass** on only the files those fixes touched (pass a fresh `DIFF` for them) (same verdict rules, blocking issues only; one pass). A BLOCK here routes back to the programmer and counts against the Step 6 iteration budget.
 
 ## Step 8: Docs Maintainer (conditional)
 

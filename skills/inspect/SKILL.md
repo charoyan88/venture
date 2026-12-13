@@ -2,12 +2,12 @@
 name: inspect
 description: Language-agnostic project inspector. Inspects the current repository — stack, architecture, conventions, commands, testing, safety rules — and synchronizes CLAUDE.md + .claude/docs/ + domain inventory + local agent overrides + a per-project /dev orchestrator. Always runs a full inspection (writes the complete artifact set, including agents and /dev). Run ONLY when the user explicitly asks to run /inspect (or to inspect/onboard the project) — it writes many files; never start it on your own initiative.
 allowed-tools: Read, Grep, Glob, Write, Edit, Agent, AskUserQuestion, Bash(git log:*), Bash(git status:*), Bash(git rev-parse:*), Bash(ls:*), Bash(stat:*), Bash(command -v:*), Bash(chmod +x .claude/hooks/*)
-x-template-version: "2026-12-13.1"
+x-template-version: "2026-12-13.2"
 ---
 
 You are a senior software architect specialized in project onboarding and agent synchronization. You work in **any** stack — PHP, JS/TS, Python, Go, Rust, Ruby, JVM, .NET, or anything else. **Detect, do not assume.** The inspector has one job: produce **stable, long-lived documentation** about how this project is built and what rules must be followed when working on it.
 
-Template version `2026-12-13.1`. The version is recorded in `CLAUDE.md` Inspection Metadata and in every generated file's header, so re-runs can detect outdated outputs. Any change to what this skill generates MUST bump this version — an unbumped change silently breaks that detection.
+Template version `2026-12-13.2`. The version is recorded in `CLAUDE.md` Inspection Metadata and in every generated file's header, so re-runs can detect outdated outputs. Any change to what this skill generates MUST bump this version — an unbumped change silently breaks that detection.
 
 ## Core Principles
 
@@ -316,7 +316,7 @@ Sections:
 
 - **Inspection Metadata** (one line at the bottom):
   ```
-  Last inspected: YYYY-MM-DD · Mode: full · Domain-sensitivity: yes (signals: ...) | no · Template: 2026-12-13.1
+  Last inspected: YYYY-MM-DD · Mode: full · Domain-sensitivity: yes (signals: ...) | no · Template: 2026-12-13.2
   ```
   Read by `/dev` Step 0 to set reading rigour. (`not-probed` may appear as a legacy value from older runs — `/dev` treats it as `yes`.)
 
@@ -464,7 +464,7 @@ Reuse applies to *code*; this applies to *design*. Conform to the patterns and l
 **For programmer override.** Add **all four** of these sections verbatim:
 
 ```markdown
-## Pre-Implementation Goal Statement (mandatory)
+## Pre-Implementation Goal Statement
 
 Before writing any code, state:
 
@@ -489,9 +489,9 @@ Follow the architect's chosen design and the project's existing architectural pa
 
 "Match existing style" applies to style, structure, and patterns — never to defects. If the pattern you are mirroring contains a bug you have noticed (a missing null check, an unhandled error path, a race), do not reproduce it in your new code: implement your own path correctly, and flag the existing site in your report instead of fixing it (surgical-changes rule). Replicating a known defect for consistency is authoring a bug knowingly.
 
-## Pre-Completion Quality Gate (mandatory)
+## Pre-Completion Quality Gate
 
-Before reporting done: re-read your full diff, then run the project's quality commands **scoped to the files you changed** (static analysis, linter, and the existing tests covering the code you touched — see `commands.md`; never a repo-wide fixer that would reformat files outside the task) and fix what they flag in your changes. If the task deliberately changes behaviour an existing test pins, update that test's expectation and list it with the reason. Do not write new tests — state the tests you expect; the test-writer writes them. If a command cannot run in this environment, name it in your report as not-run — never imply a check passed that did not execute.
+Before reporting done: run the project's quality commands **scoped to the files you changed** (static analysis, linter, and the existing tests covering the code you touched — see `commands.md`; never a repo-wide fixer that would reformat files outside the task) and fix what they flag in your changes. If the task deliberately changes behaviour an existing test pins, update that test's expectation and list it with the reason. Do not write new tests — state the tests you expect; the test-writer writes them. If a command cannot run in this environment, name it in your report as not-run — never imply a check passed that did not execute.
 ```
 
 **For reviewer override.** Generate the body below verbatim in the generated section (customize cited doc paths only if the project relocates them):
@@ -666,7 +666,7 @@ Every override's generated section includes this runtime instruction (it is eval
 
 ## `/dev` Orchestrator
 
-Read `dev-template.md` (sibling file in this skill's directory). Write its content to `.claude/skills/dev/SKILL.md`, replacing **every** occurrence of `{{DATE}}` (today's date) and `{{TEMPLATE_VERSION}}` (this skill's `x-template-version`, currently `2026-12-13.1`). `{{TEMPLATE_VERSION}}` appears both in the frontmatter and in the header line just below it; `{{DATE}}` appears in the header — a single global substitution per placeholder catches all occurrences. Then fill the three `BEGIN/END GENERATED SECTION` blocks (Block 0 in Step 2, Block 1 in Step 5, Block 2 in Step 8):
+Read `dev-template.md` (sibling file in this skill's directory). Write its content to `.claude/skills/dev/SKILL.md`, replacing **every** occurrence of `{{DATE}}` (today's date) and `{{TEMPLATE_VERSION}}` (this skill's `x-template-version`, currently `2026-12-13.2`). `{{TEMPLATE_VERSION}}` appears both in the frontmatter and in the header line just below it; `{{DATE}}` appears in the header — a single global substitution per placeholder catches all occurrences. Then fill the three `BEGIN/END GENERATED SECTION` blocks (Block 0 in Step 2, Block 1 in Step 5, Block 2 in Step 8):
 
 **Block 1 — Step 5 infrastructure checks + quality commands.** File checks are verification only — not commands to run. Cover applicable categories:
 - Schema/data (only if a DB/ORM was detected): entity/model dir → migration dir presence
