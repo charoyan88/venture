@@ -152,7 +152,7 @@ class BriefTest(unittest.TestCase):
 
     def test_prompt_is_dev_headless_when_the_repo_has_the_skill(self):
         (self.worktree / ".claude" / "skills" / "dev").mkdir(parents=True)
-        self.assertTrue(runner.chat_prompt(self.worktree, Path("/b/brief.md")).startswith("/dev [HEADLESS] "))
+        self.assertTrue(runner.chat_prompt(self.worktree, Path("/b/brief.md")).startswith("/dev [HEADLESS] [DISPATCHER-REVIEW] "))
         self.assertNotIn("unattended", runner.chat_brief(self.worktree, "T", "S", ["Read", "Bash(ls:*)"]))
 
     def test_prompt_without_the_skill_points_at_the_brief_that_carries_the_contract(self):

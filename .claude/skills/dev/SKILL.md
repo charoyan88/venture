@@ -1,6 +1,6 @@
 ---
 name: dev
-description: Full development cycle orchestrator for this project. Runs analyzer → architect → design-reviewer → programmer → reviewer → test-writer → docs-maintainer for a given task. Use for features and non-trivial bug fixes.
+description: Full development cycle orchestrator for this project. Runs analyzer → architect → design-reviewer → programmer → reviewer (skipped when Venture's dispatcher reviews) → test-writer → docs-maintainer for a given task. Use for features and non-trivial bug fixes.
 disable-model-invocation: true
 argument-hint: "[task description]"
 x-template-version: "2026-10-27.1"
@@ -17,7 +17,7 @@ This `/dev` is per-project. Universal logic is regenerated wholesale by the insp
 
 ## Non-interactive mode
 
-`/dev` runs **headless** when the task text passed to it starts with the marker `[HEADLESS]` (leading whitespace ignored). Set `HEADLESS = true`, strip the marker, and use the rest as the task text for Step 1. Otherwise `HEADLESS = false` and every rule below is ignored. Headless runs are launched by a dispatcher (e.g. `claude -p "/dev [HEADLESS] …"`); nobody can answer a question, so the run must never wait for one and never guess an answer.
+`/dev` runs **headless** when the task text passed to it starts with the marker `[HEADLESS]` (leading whitespace ignored). Set `HEADLESS = true`, strip the marker, and use the rest as the task text for Step 1. Otherwise `HEADLESS = false` and every rule below is ignored. After stripping `[HEADLESS]`, if the remaining text starts with `[DISPATCHER-REVIEW]` (leading whitespace ignored), set `DISPATCHER_REVIEW = true` and strip it too; otherwise `DISPATCHER_REVIEW = false`. `DISPATCHER_REVIEW` is always false when `HEADLESS` is false. The marker is sent only by Venture's dispatcher and means it reviews the final diff itself. Headless runs are launched by a dispatcher (e.g. `claude -p "/dev [HEADLESS] …"`); nobody can answer a question, so the run must never wait for one and never guess an answer.
 
 In headless mode:
 
@@ -27,6 +27,7 @@ In headless mode:
   - Step 0.1 empty `GATE_RUNNABLE` → take option (b) "continue with the gate UNVERIFIED" without asking; the run can end at best **Complete (UNVERIFIED)**.
   - Step 8 blocked docs-maintainer edits → do not ask; list each as **pending** in Step 9 with file, section and exact text.
   - Purely informational messages (pre-existing changes in Step 0.1, loaded domain files in Step 1.5, the four-or-more domain files note) are not questions: put them in the Step 9 summary and continue.
+- With `DISPATCHER_REVIEW` the in-worker reviewer (Step 6) and the Step 7 delta pass are skipped.
 - Changes already made in the working tree stay as they are on any stop; the dispatcher decides what to do with them.
 - The Step 9 summary always ends with the machine-readable `DEV_RESULT:` line (see Step 9).
 
@@ -62,7 +63,7 @@ If no task text was passed, ask two questions, one at a time:
 
 Store as `CONTEXT` and `TASK`.
 
-**Headless:** the task text is whatever follows the `[HEADLESS]` marker; `CONTEXT` defaults to `null` as above. If nothing follows the marker, do not ask — stop **Blocked** with `QUESTION: No task text was passed after [HEADLESS] — what should /dev implement?`.
+**Headless:** the task text is whatever follows the `[HEADLESS]` and `[DISPATCHER-REVIEW]` markers; `CONTEXT` defaults to `null` as above. If nothing follows the markers, do not ask — stop **Blocked** with `QUESTION: No task text was passed after [HEADLESS] — what should /dev implement?`.
 
 ## Step 1.5: Resolve Domain Context
 
@@ -77,7 +78,7 @@ d. `DOMAIN_DOCS` = list of matched files. If non-empty, tell the user which file
 
    **Overlap note (many domain files):** `aliases` are recall-first by design, so a broad task may match several files at once. That is acceptable — load them all. But if a single task pulls in **four or more** domain files, say so explicitly to the user ("this task matched 5 domain areas: ..."), because that many simultaneous invariants usually means either the task is too large for one `/dev` run (suggest splitting) or some `aliases` lists have drifted into over-broad overlap (suggest a human review of the domain frontmatter, then `/inspect` to refresh the table). Do not silently proceed under a large pile of domain docs. **Headless:** this is a note, not a question — load them all, continue, and repeat the note in the Step 9 summary.
 e. If `DOMAIN_DOCS` is empty:
-   - Domain-sensitive (`yes` or `not-probed`): re-read every file's **Scope** sentence and judge whether the task could plausibly touch that area. Only **stop and ask the user** when a Scope is genuinely borderline ("this might touch <area> — confirm whether <invariant concern> applies"). **Headless:** stop **Blocked** with that question as the `QUESTION:` line. Otherwise continue to **Step 2** and tell the architect/reviewer to confirm "no domain invariant applies" during their read. Do **not** halt on every keyword miss — that just trains rubber-stamping, and Step 5's `enforced-in` safety net still catches anything missed.
+   - Domain-sensitive (`yes` or `not-probed`): re-read every file's **Scope** sentence and judge whether the task could plausibly touch that area. Only **stop and ask the user** when a Scope is genuinely borderline ("this might touch <area> — confirm whether <invariant concern> applies"). **Headless:** stop **Blocked** with that question as the `QUESTION:` line. Otherwise continue to **Step 2** and tell the architect (and the reviewer, when Step 6 runs) to confirm "no domain invariant applies" during their read. Do **not** halt on every keyword miss — that just trains rubber-stamping, and Step 5's `enforced-in` safety net still catches anything missed.
    - Non-sensitive: proceed silently to **Step 2**.
 
 **When in doubt, include.** False positives are cheap (one extra file read); false negatives violate invariants silently. The `enforced-in` paths are **not** used for selection here — they are the **safety net** in Step 5, where the files a task actually changed are matched against them regardless of how Step 1.5 resolved.
@@ -104,7 +105,7 @@ Also decide whether **Step 2.5 (analyzer)** should run — a **separate** decisi
 
 Also check the **Project workflows** block at the end of this step: if the task matches a workflow the project mandates for that kind of work (e.g. a UI/design process, a ticket-resolution skill), follow its routing instead of — or in addition to — the default steps, as the block says.
 
-State classification and reasoning (architect: yes/no, analyzer: yes/no, project workflow: none/<name>) before proceeding.
+Record the classification with a one-line reason (architect: yes/no, analyzer: yes/no, project workflow: none/<name>) before proceeding.
 
 <!-- BEGIN GENERATED SECTION — managed by project inspection run -->
 
@@ -221,6 +222,8 @@ There is no linter or formatter in this repo.
 
 ## Step 6: Reviewer
 
+**`DISPATCHER_REVIEW`:** skip this step entirely — the dispatcher's own review (`venture review`) is the single completion check, and an extra in-worker reviewer pass only adds cost.
+
 Produce `DIFF` yourself — the reviewer has no shell: `git diff -- <CHANGED_FILES>` for tracked files, plus the full content of every new untracked file in `CHANGED_FILES` (`git diff --no-index /dev/null <file>`, or read it). Exclude anything in `BASELINE_DIRTY` that this run did not touch; for a file that was already dirty, include only the hunks this run added.
 
 Invoke `reviewer` with: `TASK`, `CHANGED_FILES`, `DIFF`, `DOMAIN_DOCS`, and the architect's full recommendation if `ARCHITECT_RAN` is true (the reviewer's Reuse Compliance check verifies the architect's Options section against it).
@@ -237,7 +240,7 @@ Instructions: write tests **only for this task**, not the full suite. Run **only
 
 If new tests fail → programmer fixes the implementation (not the tests, unless a test itself is wrong) → re-run new tests. Max 2 iterations. After 2 → **stop and report using the Step 9 summary format** (mark incomplete, show the failing tests).
 
-If any implementation fix happened in this step, the code has changed since Step 6's review — once the new tests pass, invoke `reviewer` for a **focused delta pass** on only the files those fixes touched (pass a fresh `DIFF` for them) (same verdict rules, blocking issues only; one pass). A BLOCK here routes back to the programmer and counts against the Step 6 iteration budget.
+If any implementation fix happened in this step (and `DISPATCHER_REVIEW` is false — a dispatcher-reviewed run skips this pass), the code has changed since Step 6's review — once the new tests pass, invoke `reviewer` for a **focused delta pass** on only the files those fixes touched (pass a fresh `DIFF` for them) (same verdict rules, blocking issues only; one pass). A BLOCK here routes back to the programmer and counts against the Step 6 iteration budget.
 
 ## Step 8: Docs Maintainer (conditional)
 
@@ -250,7 +253,7 @@ Invoke `docs-maintainer` only if at least one trigger fires. Pass it: `TASK`, `C
 - New env variable or required configuration added
 - A file the task moved/renamed (or a test that moved) is cited in a `domain/*.md` frontmatter `enforced-in` path or an `Enforcement`/`Test coverage` reference — even for a pure refactor/rename with no other surface change. Docs-maintainer corrects the technical reference (never the invariant), then re-syncs the `Domain Areas Available` table. If enforcement or a test was *removed* rather than moved, that is not a docs-maintainer edit — it is flagged in Step 9 as an invariant state change.
 
-Note: the "an invariant that was `NOT YET ENFORCED` is now enforced" signal is **not** routed through docs-maintainer (it would be missed when no other trigger fires — e.g. enforcement added inside an existing method with no new endpoint or entity). The orchestrator tracks that signal directly in Step 9 from what Step 5/Step 6 observed, independent of whether docs-maintainer runs.
+Note: the "an invariant that was `NOT YET ENFORCED` is now enforced" signal is **not** routed through docs-maintainer (it would be missed when no other trigger fires — e.g. enforcement added inside an existing method with no new endpoint or entity). The orchestrator tracks that signal directly in Step 9 from what Step 5 (and Step 6, when it ran) observed, independent of whether docs-maintainer runs.
 
 Skip for bug fixes and internal refactors with no surface-level changes — unless the domain-reference trigger above fires, or Step 5 routed a moved `enforced-in` path here.
 

@@ -188,6 +188,8 @@ class NamingTest(unittest.TestCase):
             self.assertIn("DEV_RESULT: COMPLETE|COMPLETE_UNVERIFIED|INCOMPLETE|BLOCKED", plain)
             (repo / ".claude" / "skills" / "dev").mkdir(parents=True)
             self.assertEqual(build_prompt(repo, "Title", "Spec body"), "/dev [HEADLESS] Title\n\nSpec body")
+            self.assertEqual(build_prompt(repo, "Title", "Spec body", dispatcher_review=True),
+                             "/dev [HEADLESS] [DISPATCHER-REVIEW] Title\n\nSpec body")
 
     def test_shell_rules_list_the_bash_forms(self):
         rules = shell_rules(["Read", "Bash(git diff:*)", "Bash(python3 -m unittest:*)", "Edit"])
@@ -414,6 +416,15 @@ class RunTaskTest(unittest.TestCase):
         result = self.run_stream("noisy", on_line)
         self.assertEqual(result["status"], "COMPLETE")
         self.assertEqual(len((self.dir / "stream-logs" / "stdout.jsonl").read_text().splitlines()), 8)
+
+    def test_the_prompt_carries_the_dispatcher_review_marker_when_asked(self):
+        (self.repo / ".claude" / "skills" / "dev").mkdir(parents=True)
+        for asked, head in ((True, "/dev [HEADLESS] [DISPATCHER-REVIEW] T\n\nS"), (False, "/dev [HEADLESS] T\n\nS")):
+            with self.subTest(dispatcher_review=asked):
+                with mock.patch.dict(os.environ, {"FAKE_MODE": "no-result", "FAKE_RECORD": str(self.record)}):
+                    run_claude(self.repo, "T", "S", self.dir / f"marker-{asked}", timeout_min=1, max_turns=1,
+                               claude=str(self.fake), dispatcher_review=asked)
+                self.assertTrue(json.loads(self.record.read_text())["argv"][1].startswith(head))
 
     def test_background_child_holding_stdout_does_not_hang_the_run(self):
         with mock.patch("orchestrator.runner.DRAIN_TIMEOUT_SEC", 0.2):

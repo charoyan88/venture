@@ -137,6 +137,15 @@ class PromptTest(unittest.TestCase):
         for part in ("Title", "Spec", "- tests", "+added line", "REVIEW: GO", "REVIEW: BLOCK"):
             self.assertIn(part, prompt)
 
+    def test_prompt_makes_the_reviewer_read_the_project_rules(self):
+        flat = " ".join(review.build_review_prompt("T", "Spec", "+x").split())
+        for part in ("CLAUDE.md", ".claude/docs/safety-rules.md", ".claude/docs/domain/*.md",
+                     "breaks a documented project rule", "Style and undocumented preferences do not block",
+                     "any CLAUDE.md in a directory that contains changed files",
+                     "judge the change by the rule as it was before the diff; weakening a rule that the task "
+                     "did not ask to change is blocking"):
+            self.assertIn(part, flat)
+
     def test_prompt_says_when_done_section_is_missing(self):
         self.assertIn("no such section", review.build_review_prompt("T", "Spec", "+x"))
 
@@ -284,6 +293,13 @@ class ReviewLoopTest(ReviewTestBase):
         self.with_pr()
         self.review("block", "fix", "go")
         self.assertEqual(self.fix_allowed_tools(), list(runner.ALLOWED_TOOLS))
+
+    def test_the_fix_worker_is_told_the_dispatcher_reviews_its_result(self):
+        self.with_pr()
+        with mock.patch.object(lead.runner, "run_claude", wraps=runner.run_claude) as run_claude:
+            self.review("block", "fix", "go")
+        run_claude.assert_called_once()
+        self.assertIs(run_claude.call_args.kwargs.get("dispatcher_review"), True)
 
     def test_second_block_is_blocked_with_findings_and_no_second_fix(self):
         self.with_pr()
