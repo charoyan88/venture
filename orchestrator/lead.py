@@ -1530,12 +1530,9 @@ def cmd_workers(config) -> dict:
                     "page": worker.get("page"), "pr": worker.get("pr")})
     journal = state_dir() / "lead-journal.md"
     held = hold(config)
-    context = _read_json(state_dir() / "lead-context.json", {})
-    context = context if isinstance(context, dict) else {}
     return {"workers": out, "max_parallel": config.limits.max_parallel,
             "free_slots": 0 if held else max(config.limits.max_parallel - len(out), 0), "hold": held,
-            "journal": str(journal), "journal_chars": len(journal.read_text(encoding="utf-8")) if journal.exists() else 0,
-            "context_tokens": context.get("tokens"), "context_limit": context.get("limit")}
+            "journal": str(journal), "journal_chars": len(journal.read_text(encoding="utf-8")) if journal.exists() else 0}
 
 
 # --- Parallel work: what starts now, PRs that conflict with main ------------------

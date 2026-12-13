@@ -967,16 +967,6 @@ class PrFinishTest(LeadTestBase):
         self.assertEqual(out["free_slots"], 1)
         self.assertEqual((out["workers"][0]["ref"], out["workers"][0]["pane_alive"]), ("VEN-14", False))
 
-    def test_workers_reports_the_lead_context_from_the_hook_file_or_null(self):
-        out = lead.cmd_workers(self.config)
-        self.assertEqual((out["context_tokens"], out["context_limit"]), (None, None))
-        lead._write_json(lead.state_dir() / "lead-context.json", {"tokens": 120_000, "limit": 250_000})
-        out = lead.cmd_workers(self.config)
-        self.assertEqual((out["context_tokens"], out["context_limit"]), (120_000, 250_000))
-        (lead.state_dir() / "lead-context.json").write_text("not json")
-        out = lead.cmd_workers(self.config)
-        self.assertEqual((out["context_tokens"], out["context_limit"]), (None, None))
-
 
 # Fake `gh`: records its argv, one argument per line, to GH_ARGV and prints a PR URL.
 FAKE_GH = '#!/bin/sh\nprintf \'%s\\n\' "$@" > "$GH_ARGV"\necho https://github.com/venture/ii/pull/9\n'
