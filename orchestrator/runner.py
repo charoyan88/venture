@@ -154,6 +154,7 @@ class RunResult:
     duration_sec: float | None = None
     resets_at: str | None = None  # RATE_LIMITED: when the limit resets, if the error says
     model: str | None = None
+    denials: dict = field(default_factory=dict)  # tool name -> refused calls; counts only, never the input
 
 
 def slugify(title: str, max_len: int = 40) -> str:
@@ -1548,14 +1549,27 @@ def final_result_event(path: Path) -> dict | None:
     return None
 
 
+def _denial_counts(data: dict) -> dict:
+    """tool name -> count over the result event's `permission_denials`; the entries' inputs are never kept."""
+    denials = data.get("permission_denials")
+    counts: dict[str, int] = {}
+    for entry in denials if isinstance(denials, list) else []:
+        name = entry.get("tool_name") if isinstance(entry, dict) else None
+        if isinstance(name, str) and name:
+            name = _printable(name)[:100]  # worker output: keep the key short and printable
+            counts[name] = counts.get(name, 0) + 1
+    return counts
+
+
 def _collect(log_dir: Path, timed_out: bool, exit_code: int | None = 0) -> dict:
     """Status and stats from the saved stream; a usage-limit refusal is RATE_LIMITED."""
     info = {"status": "INCOMPLETE", "question": None, "cost_usd": None, "num_turns": None,
-            "session_id": None, "is_error": None, "result_line": None, "resets_at": None}
+            "session_id": None, "is_error": None, "result_line": None, "resets_at": None, "denials": {}}
     data = final_result_event(log_dir / STREAM_LOG)
     if isinstance(data, dict):
         info.update(cost_usd=data.get("total_cost_usd"), num_turns=data.get("num_turns"),
-                    session_id=data.get("session_id"), is_error=data.get("is_error"))
+                    session_id=data.get("session_id"), is_error=data.get("is_error"),
+                    denials=_denial_counts(data))
         text = data.get("result") if isinstance(data.get("result"), str) else ""
         status, question = parse_dev_result(text)
         if status:

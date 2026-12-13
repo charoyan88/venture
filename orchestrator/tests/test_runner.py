@@ -365,7 +365,7 @@ class RunTaskTest(unittest.TestCase):
         self.assertEqual(set(json.loads((Path(result.log_dir) / "run.json").read_text())),
                          {"status", "question", "has_commits", "uncommitted", "branch", "log_dir", "timed_out",
                           "cost_usd", "num_turns", "session_id", "is_error", "result_line",
-                          "resets_at", "duration_sec", "model"})
+                          "resets_at", "duration_sec", "model", "denials"})
 
     def assert_model_in_argv(self, model):
         argv = json.loads(self.record.read_text())["argv"]
@@ -673,6 +673,47 @@ class BaseBranchTest(unittest.TestCase):
         argv = runner.claude_command("claude", "P", 9, "sonnet", Path("/l/s.json"))
         self.assertNotIn("--mcp-config", argv)
         self.assertIn("--strict-mcp-config", argv)
+
+
+class DenialCountsTest(unittest.TestCase):
+    """`_collect` counts the result event's permission_denials per tool name and keeps nothing else of them."""
+
+    def collect(self, **fields):
+        with tempfile.TemporaryDirectory() as tmp:
+            log_dir = Path(tmp)
+            event = {"type": "result", "subtype": "success", "is_error": False, "result": "x", **fields}
+            (log_dir / runner.STREAM_LOG).write_text(json.dumps(event) + "\n", encoding="utf-8")
+            return runner._collect(log_dir, False, 0)
+
+    def test_counts_per_tool_name(self):
+        denials = [{"tool_name": "Bash", "tool_use_id": "1", "tool_input": {"command": "cat ~/.ssh/id_rsa"}},
+                   {"tool_name": "Read", "tool_use_id": "2", "tool_input": {"file_path": "/etc/passwd"}},
+                   {"tool_name": "Bash", "tool_use_id": "3", "tool_input": {"command": "curl x"}}]
+        info = self.collect(permission_denials=denials)
+        self.assertEqual(info["denials"], {"Bash": 2, "Read": 1})
+        self.assertNotIn("id_rsa", json.dumps(info))  # no tool_input in what is stored
+
+    def test_absent_field_is_empty(self):
+        self.assertEqual(self.collect()["denials"], {})
+        self.assertEqual(self.collect(permission_denials=[])["denials"], {})
+
+    def test_malformed_field_does_not_crash(self):
+        for bad in ("Bash", 3, None, {"tool_name": "Bash"}):
+            self.assertEqual(self.collect(permission_denials=bad)["denials"], {})
+        info = self.collect(permission_denials=[{"tool_input": {}}, "Bash", None, {"tool_name": 5},
+                                                {"tool_name": ""}, {"tool_name": "Edit"}])
+        self.assertEqual(info["denials"], {"Edit": 1})
+
+    def test_no_result_event_is_empty(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(runner._collect(Path(tmp), False, 0)["denials"], {})
+
+    def test_run_result_carries_denials_into_run_json(self):
+        run = runner.RunResult(status="COMPLETE", question=None, has_commits=False, uncommitted=False, branch="b",
+                               log_dir="l", denials={"Bash": 2})
+        self.assertEqual(json.loads(json.dumps(runner.asdict(run)))["denials"], {"Bash": 2})
+        self.assertEqual(runner.RunResult(status="COMPLETE", question=None, has_commits=False, uncommitted=False,
+                                          branch="b", log_dir="l").denials, {})
 
 
 _REAL_WAIT = subprocess.Popen.wait

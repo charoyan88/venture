@@ -406,6 +406,42 @@ class ReportTest(unittest.TestCase):
                      "median cost:     $1.25 per task", "median duration: 10.0 min per task"):
             self.assertIn(line, text)
 
+    def run_json(self, ref, stamp, data):
+        path = self.logs / ref / stamp / "run.json"
+        path.parent.mkdir(parents=True)
+        path.write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf-8")
+
+    def test_denials_are_totalled_by_tool_over_the_window(self):
+        self.run_json("VEN-1", "20261030T100000Z", {"status": "COMPLETE", "denials": {"Bash": 2, "Read": 1}})
+        self.run_json("VEN-2", "20261029T100000Z", {"status": "COMPLETE", "denials": {"Bash": 1}})
+        self.run_json("VEN-3", "20261001T100000Z", {"status": "COMPLETE", "denials": {"Bash": 9}})  # outside
+        self.run_json("VEN-4", "20261030T090000Z", {"status": "COMPLETE"})  # an older run: no field
+        self.run_json("VEN-5", "20261030T090000Z", "not json")
+        self.run_json("VEN-6", "20261030T090000Z", {"denials": ["Bash"]})
+        self.run_json("VEN-7", "20261030T090000Z", {"denials": {"Edit": "x", "Write": -1, "Glob": True}})
+        stats = report.summarize(self.logs, 7, NOW)
+        self.assertEqual(stats["denials"], {"Bash": 3, "Read": 1})
+        self.assertIn("denied calls:    Bash 3, Read 1", report.format_summary(stats))
+
+    def test_no_denials(self):
+        self.add("VEN-1", 600, 1.0, "Review")
+        self.run_json("VEN-1", "20261030T100000Z", {"status": "COMPLETE"})
+        stats = report.summarize(self.logs, 7, NOW)
+        self.assertEqual(stats["denials"], {})
+        self.assertIn("denied calls:    none", report.format_summary(stats))
+        self.assertEqual(report.format_summary({k: v for k, v in stats.items() if k != "denials"})[-1],
+                         "denied calls:    none")
+
+    def test_cli_prints_the_denial_totals(self):
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        self.run_json("VEN-1", stamp, {"denials": {"Bash": 2, "Read": 1}})
+        cfg = self.logs / "c.toml"
+        cfg.write_text(f'[paths]\nlog_dir = "{self.logs}"\n')
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(main(["--config", str(cfg), "report", "--days", "7"]), 0)
+        self.assertIn("denied calls:    Bash 2, Read 1", out.getvalue())
+
     def test_cli_rejects_bad_days(self):
         cfg = self.logs / "c.toml"
         cfg.write_text("")
