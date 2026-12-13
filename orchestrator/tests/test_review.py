@@ -137,6 +137,12 @@ class PromptTest(unittest.TestCase):
         for part in ("Title", "Spec", "- tests", "+added line", "REVIEW: GO", "REVIEW: BLOCK"):
             self.assertIn(part, prompt)
 
+    def test_prompt_makes_the_reviewer_read_the_project_rules(self):
+        prompt = review.build_review_prompt("T", "Spec", "+x")
+        for part in ("CLAUDE.md", ".claude/docs/safety-rules.md", ".claude/docs/domain/*.md",
+                     "breaks a documented project rule", "Style and undocumented preferences do not block"):
+            self.assertIn(part, prompt)
+
     def test_prompt_says_when_done_section_is_missing(self):
         self.assertIn("no such section", review.build_review_prompt("T", "Spec", "+x"))
 

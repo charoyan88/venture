@@ -168,10 +168,12 @@ def branch_name(ref: str, title: str) -> str:
     return f"task/{ref}-{slugify(title)}"
 
 
-def build_prompt(repo: Path, title: str, spec: str) -> str:
-    """/dev headless when the repo has the skill, otherwise the spec plus the DEV_RESULT contract."""
+def build_prompt(repo: Path, title: str, spec: str, dispatcher_review: bool = False) -> str:
+    """/dev headless when the repo has the skill, otherwise the spec plus the DEV_RESULT contract.
+    dispatcher_review adds [DISPATCHER-REVIEW]: the result goes through `venture review`, so /dev skips its reviewer."""
     if (repo / ".claude" / "skills" / "dev").is_dir():
-        return f"/dev [HEADLESS] {title}\n\n{spec}"
+        marker = " [DISPATCHER-REVIEW]" if dispatcher_review else ""
+        return f"/dev [HEADLESS]{marker} {title}\n\n{spec}"
     return f"{title}\n\n{spec}\n\n{HEADLESS_INSTRUCTIONS}"
 
 
@@ -814,7 +816,7 @@ def run_claude(worktree: Path, title: str, spec: str, log_dir: Path, *, timeout_
                claude: str = "claude", allowed_tools: list[str] | None = None,
                on_line: Callable[[str], None] | None = None, model: str = DEFAULT_MODELS["worker_model"],
                effort: str = DEFAULT_WORKER_EFFORT, read_paths=(), add_dirs=(),
-               outside: dict[str, bool] | None = None) -> dict:
+               outside: dict[str, bool] | None = None, dispatcher_review: bool = False) -> dict:
     """Run `claude -p` in the worktree with logs; returns status/stats (see _collect) plus timed_out and model.
 
     Refused with RunnerError, before anything starts: when the sandbox check has not passed (see sandbox.py) and
@@ -830,16 +832,17 @@ def run_claude(worktree: Path, title: str, spec: str, log_dir: Path, *, timeout_
         raise RunnerError(problem)
     return _run_claude(worktree, title, spec, log_dir, timeout_min=timeout_min, max_turns=max_turns, claude=claude,
                        allowed_tools=allowed_tools, on_line=on_line, model=model, effort=effort,
-                       read_paths=read_paths, add_dirs=add_dirs, outside=outside)
+                       read_paths=read_paths, add_dirs=add_dirs, outside=outside, dispatcher_review=dispatcher_review)
 
 
 def _run_claude(worktree: Path, title: str, spec: str, log_dir: Path, *, timeout_min: int, max_turns: int,
                 claude: str, allowed_tools: list[str] | None, on_line: Callable[[str], None] | None, model: str,
-                effort: str, read_paths=(), add_dirs=(), outside: dict[str, bool] | None = None) -> dict:
+                effort: str, read_paths=(), add_dirs=(), outside: dict[str, bool] | None = None,
+                dispatcher_review: bool = False) -> dict:
     """run_claude without the checks. Only the canary calls it: it must run before any check can have passed."""
     log_dir.mkdir(parents=True, exist_ok=True)
     tools = allowed_tools or ALLOWED_TOOLS
-    prompt = f"{build_prompt(worktree, title, spec)}\n\n{shell_rules(tools, outside)}"
+    prompt = f"{build_prompt(worktree, title, spec, dispatcher_review)}\n\n{shell_rules(tools, outside)}"
     (log_dir / "prompt.txt").write_text(prompt, encoding="utf-8")
     settings = write_settings(log_dir / "settings.json", worktree, [*tools, scoped_rule("Edit", worktree)],
                               read_paths=[*read_paths, *add_dirs])
@@ -871,7 +874,7 @@ def chat_prompt(worktree: Path, brief: Path) -> str:
     """One line for `herdr agent prompt`: /dev headless when the repo has the skill, else just the pointer."""
     task = f"the task is in the brief file {brief}: read it and carry it out exactly, to its last line"
     if (worktree / ".claude" / "skills" / "dev").is_dir():
-        return f"/dev [HEADLESS] {task}"
+        return f"/dev [HEADLESS] [DISPATCHER-REVIEW] {task}"
     return f"Read and execute: {task}"
 
 

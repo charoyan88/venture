@@ -769,7 +769,8 @@ def cmd_worker_run(config, ref: str) -> dict:
                                    timeout_min=config.limits.task_timeout_min, max_turns=config.limits.max_turns,
                                    allowed_tools=tools, on_line=print_worker_line,
                                    model=config.limits.worker_model, effort=config.limits.worker_effort,
-                                   outside=_worker_outside(config, worker), **_worker_reads(config, worker))
+                                   outside=_worker_outside(config, worker), dispatcher_review=True,
+                                   **_worker_reads(config, worker))
         ran = True
     except runner.RunnerError as exc:
         result = {"status": "INCOMPLETE", "question": None, "error": str(exc), "timed_out": False}
@@ -1314,7 +1315,7 @@ def _review_fix(config, worker: dict, findings: str, state: dict) -> str | None:
                                    timeout_min=config.limits.task_timeout_min, max_turns=config.limits.max_turns,
                                    allowed_tools=tools, model=config.limits.worker_model,
                                    effort=config.limits.worker_effort,
-                                   read_paths=config.extra_read(repo))
+                                   read_paths=config.extra_read(repo), dispatcher_review=True)
     except runner.RunnerError as exc:  # refused before it started: nothing ran, so nothing to log as a fix
         release_clone(clone)
         return f"review fix refused: {exc}"

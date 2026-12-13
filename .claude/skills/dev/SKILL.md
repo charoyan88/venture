@@ -17,7 +17,7 @@ This `/dev` is per-project. Universal logic is regenerated wholesale by the insp
 
 ## Non-interactive mode
 
-`/dev` runs **headless** when the task text passed to it starts with the marker `[HEADLESS]` (leading whitespace ignored). Set `HEADLESS = true`, strip the marker, and use the rest as the task text for Step 1. Otherwise `HEADLESS = false` and every rule below is ignored. Headless runs are launched by a dispatcher (e.g. `claude -p "/dev [HEADLESS] …"`); nobody can answer a question, so the run must never wait for one and never guess an answer.
+`/dev` runs **headless** when the task text passed to it starts with the marker `[HEADLESS]` (leading whitespace ignored). Set `HEADLESS = true`, strip the marker, and use the rest as the task text for Step 1. Otherwise `HEADLESS = false` and every rule below is ignored. After stripping `[HEADLESS]`, if the remaining text starts with `[DISPATCHER-REVIEW]` (leading whitespace ignored), set `DISPATCHER_REVIEW = true` and strip it too; otherwise `DISPATCHER_REVIEW = false`. The marker is sent only by Venture's dispatcher and means it reviews the final diff itself. Headless runs are launched by a dispatcher (e.g. `claude -p "/dev [HEADLESS] …"`); nobody can answer a question, so the run must never wait for one and never guess an answer.
 
 In headless mode:
 
@@ -27,6 +27,7 @@ In headless mode:
   - Step 0.1 empty `GATE_RUNNABLE` → take option (b) "continue with the gate UNVERIFIED" without asking; the run can end at best **Complete (UNVERIFIED)**.
   - Step 8 blocked docs-maintainer edits → do not ask; list each as **pending** in Step 9 with file, section and exact text.
   - Purely informational messages (pre-existing changes in Step 0.1, loaded domain files in Step 1.5, the four-or-more domain files note) are not questions: put them in the Step 9 summary and continue.
+- With `DISPATCHER_REVIEW` the in-worker reviewer (Step 6) and the Step 7 delta pass are skipped.
 - Changes already made in the working tree stay as they are on any stop; the dispatcher decides what to do with them.
 - The Step 9 summary always ends with the machine-readable `DEV_RESULT:` line (see Step 9).
 
@@ -221,7 +222,7 @@ There is no linter or formatter in this repo.
 
 ## Step 6: Reviewer
 
-**Headless:** skip this step entirely — the dispatcher's own review (`venture review`) is the single completion check, and an extra in-worker reviewer pass only adds cost.
+**`DISPATCHER_REVIEW`:** skip this step entirely — the dispatcher's own review (`venture review`) is the single completion check, and an extra in-worker reviewer pass only adds cost.
 
 Produce `DIFF` yourself — the reviewer has no shell: `git diff -- <CHANGED_FILES>` for tracked files, plus the full content of every new untracked file in `CHANGED_FILES` (`git diff --no-index /dev/null <file>`, or read it). Exclude anything in `BASELINE_DIRTY` that this run did not touch; for a file that was already dirty, include only the hunks this run added.
 
@@ -239,7 +240,7 @@ Instructions: write tests **only for this task**, not the full suite. Run **only
 
 If new tests fail → programmer fixes the implementation (not the tests, unless a test itself is wrong) → re-run new tests. Max 2 iterations. After 2 → **stop and report using the Step 9 summary format** (mark incomplete, show the failing tests).
 
-If any implementation fix happened in this step (and `HEADLESS` is false — headless skips this pass), the code has changed since Step 6's review — once the new tests pass, invoke `reviewer` for a **focused delta pass** on only the files those fixes touched (pass a fresh `DIFF` for them) (same verdict rules, blocking issues only; one pass). A BLOCK here routes back to the programmer and counts against the Step 6 iteration budget.
+If any implementation fix happened in this step (and `DISPATCHER_REVIEW` is false — a dispatcher-reviewed run skips this pass), the code has changed since Step 6's review — once the new tests pass, invoke `reviewer` for a **focused delta pass** on only the files those fixes touched (pass a fresh `DIFF` for them) (same verdict rules, blocking issues only; one pass). A BLOCK here routes back to the programmer and counts against the Step 6 iteration budget.
 
 ## Step 8: Docs Maintainer (conditional)
 
@@ -252,7 +253,7 @@ Invoke `docs-maintainer` only if at least one trigger fires. Pass it: `TASK`, `C
 - New env variable or required configuration added
 - A file the task moved/renamed (or a test that moved) is cited in a `domain/*.md` frontmatter `enforced-in` path or an `Enforcement`/`Test coverage` reference — even for a pure refactor/rename with no other surface change. Docs-maintainer corrects the technical reference (never the invariant), then re-syncs the `Domain Areas Available` table. If enforcement or a test was *removed* rather than moved, that is not a docs-maintainer edit — it is flagged in Step 9 as an invariant state change.
 
-Note: the "an invariant that was `NOT YET ENFORCED` is now enforced" signal is **not** routed through docs-maintainer (it would be missed when no other trigger fires — e.g. enforcement added inside an existing method with no new endpoint or entity). The orchestrator tracks that signal directly in Step 9 from what Step 5/Step 6 observed, independent of whether docs-maintainer runs.
+Note: the "an invariant that was `NOT YET ENFORCED` is now enforced" signal is **not** routed through docs-maintainer (it would be missed when no other trigger fires — e.g. enforcement added inside an existing method with no new endpoint or entity). The orchestrator tracks that signal directly in Step 9 from what Step 5 (and Step 6, when it ran) observed, independent of whether docs-maintainer runs.
 
 Skip for bug fixes and internal refactors with no surface-level changes — unless the domain-reference trigger above fires, or Step 5 routed a moved `enforced-in` path here.
 

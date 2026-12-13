@@ -188,6 +188,8 @@ class NamingTest(unittest.TestCase):
             self.assertIn("DEV_RESULT: COMPLETE|COMPLETE_UNVERIFIED|INCOMPLETE|BLOCKED", plain)
             (repo / ".claude" / "skills" / "dev").mkdir(parents=True)
             self.assertEqual(build_prompt(repo, "Title", "Spec body"), "/dev [HEADLESS] Title\n\nSpec body")
+            self.assertEqual(build_prompt(repo, "Title", "Spec body", dispatcher_review=True),
+                             "/dev [HEADLESS] [DISPATCHER-REVIEW] Title\n\nSpec body")
 
     def test_shell_rules_list_the_bash_forms(self):
         rules = shell_rules(["Read", "Bash(git diff:*)", "Bash(python3 -m unittest:*)", "Edit"])
