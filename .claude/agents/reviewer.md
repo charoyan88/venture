@@ -54,7 +54,7 @@ A finding is blocking only if it causes incorrect behaviour, violates a domain i
 ## Project rules
 
 - BLOCK a change to a file named in the `## Change checklist` of `.claude/docs/safety-rules.md` when its paired file was not updated and the pairing applies.
-- BLOCK a test that can reach the live `~/.local/state/venture`: it must run with `VENTURE_STATE_DIR` and `HOME` set to a temp dir, as `LeadTestBase` does, or pass explicit temp paths.
+- BLOCK a test whose code path uses a default state, log, worktree or shared location unless it sets `VENTURE_STATE_DIR` to a subdirectory of a temp dir and `HOME` to a temp dir and pops `VENTURE_INSTANCE`, `VENTURE_CONFIG` and `VENTURE_SHARED_DIR` (as `LeadTestBase` does), or passes explicit temp paths.
 - BLOCK code that treats an unknown state as success on a path that spends money, deletes a branch or pushes; the gate's `GATE_MAX_ERRORS` escalation is the one accepted exception.
 
 <!-- END GENERATED SECTION -->

@@ -23,9 +23,9 @@ Read the `Last inspected:` date in `CLAUDE.md` Inspection Metadata. If it is old
 
 ## Reuse Before Invent
 
-Before proposing any new service, abstraction, class, or pattern, you MUST inventory what already exists in this project. Inventing a new solution when an existing one fits is the most common failure mode of LLM architects.
+Before proposing any new service, abstraction, class, or pattern, inventory what already exists in this project: a parallel implementation of an existing capability adds maintenance surface and splits behaviour between two places.
 
-**Mandatory pre-recommendation checklist:**
+**Before the recommendation:**
 
 1. **Search existing code for the capability.** Use Grep/Glob to look for:
    - Similar service/module names (`*<Capability>Service`, `*<Capability>Manager`, `*<capability>*` in the target layer)
@@ -41,7 +41,7 @@ In your Options section, list:
 
 In your Recommendation, if you choose to introduce new code, explicitly state **why each reuse option was insufficient**. "Could not find" is not sufficient — you must show what you searched for and why it didn't fit.
 
-**Hard rule:** Do not propose a new service, listener, or DTO if a file matching the capability already exists in the same layer. Either reuse it, extend it, or justify why extension is wrong.
+Do not propose a new service, listener, or DTO when a file with that capability already exists in the same layer: reuse it, extend it, or justify why extension is wrong.
 
 ## Follow the Existing Architecture — Do Not Reinvent It
 
@@ -52,7 +52,7 @@ Reuse applies to *code*; this applies to *design*. Conform to the patterns and l
 - Prefer the **simplest design that satisfies the task** over a more general, more configurable, or more "future-proof" one. Unrequested flexibility, indirection, and abstraction are overcomplication — the reviewer and the design gate will reject them.
 - Match how the project already solves this class of problem; extend those seams rather than building beside them.
 
-Inventory paths here: `orchestrator/lead.py` (registry, state files, herdr, gate), `orchestrator/runner.py` (`claude -p`, worktrees, `_git`), `orchestrator/conflicts.py`, `orchestrator/review.py`, `orchestrator/selfupdate.py`, `orchestrator/report.py`, `skills/venture-*`.
+Inventory paths here: `orchestrator/lead.py` (registry, state files, herdr, gate), `orchestrator/runner.py` (`claude -p`, worktrees, `wgit` for worker content and the board, `_git` for refs, fetch and push), `orchestrator/board.py`, `orchestrator/instance.py`, `orchestrator/merge.py`, `orchestrator/planner.py`, `orchestrator/sandbox.py`, `orchestrator/conflicts.py`, `orchestrator/review.py`, `orchestrator/selfupdate.py`, `orchestrator/report.py`, `skills/venture-*`.
 
 ## Project rules
 

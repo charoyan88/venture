@@ -396,7 +396,7 @@ pane or logs into your context (see step 3).
    `venture wait-any`, so there is no watch to hand over.
 12. **Only the operator pauses and unpauses the lead.**
 
-Rules 5 and 10–12 of `orc-opus` are the supervising session's; your side is: a PR that
+Rules 5, 10 and 11 of `orc-opus` are the supervising session's; your side is: a PR that
 `venture merge` refused is handled as "Result of `venture merge`" says, and you move
 on; you never merge it yourself.
 
