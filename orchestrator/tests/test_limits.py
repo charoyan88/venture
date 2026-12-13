@@ -421,16 +421,16 @@ class ReportTest(unittest.TestCase):
         self.run_json("VEN-7", "20261030T090000Z", {"denials": {"Edit": "x", "Write": -1, "Glob": True}})
         stats = report.summarize(self.logs, 7, NOW)
         self.assertEqual(stats["denials"], {"Bash": 3, "Read": 1})
-        self.assertIn("denied calls (dev runs): Bash 3, Read 1", report.format_summary(stats))
+        self.assertIn("denied calls:    Bash 3, Read 1 (dev runs)", report.format_summary(stats))
 
     def test_no_denials(self):
         self.add("VEN-1", 600, 1.0, "Review")
         self.run_json("VEN-1", "20261030T100000Z", {"status": "COMPLETE"})
         stats = report.summarize(self.logs, 7, NOW)
         self.assertEqual(stats["denials"], {})
-        self.assertIn("denied calls (dev runs): none", report.format_summary(stats))
+        self.assertIn("denied calls:    none (dev runs)", report.format_summary(stats))
         self.assertEqual(report.format_summary({k: v for k, v in stats.items() if k != "denials"})[-1],
-                         "denied calls (dev runs): none")
+                         "denied calls:    none (dev runs)")
 
     def test_safe_tool_name_and_run_json_keys_are_sanitized(self):
         self.assertEqual(report.safe_tool_name("mcp__srv__tool"), "mcp__srv__tool")
@@ -455,7 +455,7 @@ class ReportTest(unittest.TestCase):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             self.assertEqual(main(["--config", str(cfg), "report", "--days", "7"]), 0)
-        self.assertIn("denied calls (dev runs): Bash 2, Read 1", out.getvalue())
+        self.assertIn("denied calls:    Bash 2, Read 1 (dev runs)", out.getvalue())
 
     def test_cli_rejects_bad_days(self):
         cfg = self.logs / "c.toml"

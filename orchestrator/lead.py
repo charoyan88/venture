@@ -98,7 +98,8 @@ RUNS_FIELDS = ["time", "event", "ref", "status", "cost_usd", "context_tokens", "
 # Files a worker must never get into a commit (__pycache__, *.pyc, .env, logs).
 JUNK_PATTERNS = ["__pycache__/*", "*/__pycache__/*", "*.pyc", ".env", "*/.env", ".env.*", "*/.env.*",
                  "*.log", "logs/*", "*/logs/*", ".venture-staged", ".venture-staged/*",
-                 runner.METADATA_DIR, f"{runner.METADATA_DIR}/*"]  # .venture/: a run's own notes, never in a PR
+                 runner.METADATA_DIR, f"{runner.METADATA_DIR}/*",  # .venture/: a run's own notes, never in a PR
+                 "CLAUDE.local.md", "*/CLAUDE.local.md"]  # personal instructions Claude Code reads: never in a PR
 JUNK_ALLOWED = [".env.example", "*/.env.example"]
 
 # A headless worker cannot write to a path with a `.claude` segment: it stages `.claude/<rest>` as

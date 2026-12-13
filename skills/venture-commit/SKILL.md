@@ -1,7 +1,7 @@
 ---
 name: venture-commit
 description: Venture lead step - after a worker finished COMPLETE, check the task branch for junk and commit what the worker left uncommitted, via `venture commit`. Load it only in the Venture lead session (VENTURE_ROLE=lead); never in a worker or subagent.
-x-template-version: "2026-12-12.2"
+x-template-version: "2026-12-13.1"
 ---
 
 # venture-commit
@@ -20,7 +20,7 @@ venture commit --ref <VEN-n> --message "<VEN-n>: <title>"
   `.venture-staged/CLAUDE.md`. The junk check runs first, over everything the branch would
   carry (commits since the base, uncommitted and untracked files, and the paths about to
   be applied; the untracked staging directory itself is not looked at): `__pycache__/`,
-  `*.pyc`, `.env`, `.env.*` (except `.env.example`), `*.log`, `logs/`, a file or committed
+  `*.pyc`, `.env`, `.env.*` (except `.env.example`), `*.log`, `logs/`, `CLAUDE.local.md`, a file or committed
   path under `.venture-staged`. Any hit → exit 3,
   `{"ok": false, "reason": "junk", "junk": [...]}`: nothing is applied or committed and the
   task goes to Blocked with that list. Junk in a commit stays on the branch, so a

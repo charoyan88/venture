@@ -69,7 +69,7 @@ class LeadTestBase(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         os.environ.pop("VENTURE_ROLE", None)  # the files board reads it; restored with the patched environment
-        for name in ("VENTURE_INSTANCE", "VENTURE_SHARED_DIR"):  # the default instance, its shared dir next to state
+        for name in ("VENTURE_INSTANCE", "VENTURE_CONFIG", "VENTURE_SHARED_DIR"):  # the default instance, its shared dir next to state
             os.environ.pop(name, None)
         seed_sandbox()  # a passing sandbox check for the fake `claude` above: no canary in tests of other things
 
@@ -629,6 +629,10 @@ class CommitTest(LeadTestBase):
         self.assertEqual(lead.find_junk(["a/.env.local", "logs/x.txt", "src/app.py", "docs/.env.example",
                                          "x.pyc", "deep/logs/y"]),
                          ["a/.env.local", "deep/logs/y", "logs/x.txt", "x.pyc"])
+
+    def test_claude_local_md_is_junk_at_the_top_and_in_a_subdirectory(self):
+        self.assertEqual(lead.find_junk(["CLAUDE.local.md", "pkg/CLAUDE.local.md", "CLAUDE.md", "pkg/CLAUDE.md"]),
+                         ["CLAUDE.local.md", "pkg/CLAUDE.local.md"])
 
 
 class TakeTest(LeadTestBase):

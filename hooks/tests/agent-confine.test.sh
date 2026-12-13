@@ -79,6 +79,7 @@ allow "project dir given through a symlink" "$(json Read "{\"file_path\":\"$proj
 for t in WebFetch WebSearch Agent Task SendMessage Skill KillShell BashOutput mcp__srv__tool ToolSearch NotARealTool read ""; do
   deny "tool '$t'" "$(json "$t" '{"command":"ls","url":"http://x","file_path":"a.txt"}')"
 done
+deny "REPL (Code Mode)" "$(json REPL '{"code":"await tools.Bash({command:\"ls\"})"}')"
 deny "no tool_name" "$(jq -cn --arg p "$proj" '{tool_input:{file_path:"a.txt"},cwd:$p,agent_id:"A1"}')"
 deny "tool_name not a string" "$(jq -cn --arg p "$proj" '{tool_name:7,tool_input:{},cwd:$p,agent_id:"A1"}')"
 
