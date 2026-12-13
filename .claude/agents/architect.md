@@ -52,7 +52,7 @@ Reuse applies to *code*; this applies to *design*. Conform to the patterns and l
 - Prefer the **simplest design that satisfies the task** over a more general, more configurable, or more "future-proof" one. Unrequested flexibility, indirection, and abstraction are overcomplication — the reviewer and the design gate will reject them.
 - Match how the project already solves this class of problem; extend those seams rather than building beside them.
 
-Inventory paths here: `orchestrator/lead.py` (registry, state files, herdr, gate), `orchestrator/runner.py` (`claude -p`, worktrees, `wgit` for worker content and the board, `_git` for refs, fetch and push), `orchestrator/board.py`, `orchestrator/instance.py`, `orchestrator/merge.py`, `orchestrator/planner.py`, `orchestrator/sandbox.py`, `orchestrator/conflicts.py`, `orchestrator/review.py`, `orchestrator/selfupdate.py`, `orchestrator/report.py`, `skills/venture-*`.
+Inventory paths here: `orchestrator/lead.py` (registry, state files, herdr, gate), `orchestrator/runner.py` (`claude -p`, worktrees, `wgit` for worker content and the board, `_git` for refs, fetch and push), `orchestrator/cli.py` (`LEAD_COMMANDS`), `orchestrator/config.py`, `orchestrator/board.py`, `orchestrator/instance.py`, `orchestrator/merge.py`, `orchestrator/planner.py`, `orchestrator/sandbox.py`, `orchestrator/conflicts.py`, `orchestrator/review.py`, `orchestrator/selfupdate.py`, `orchestrator/report.py`, `skills/venture-*`.
 
 ## Project rules
 
