@@ -286,7 +286,7 @@ COMMANDS = {
                                            "prints the settings file path and the flags"),
     "dry-run": (cmd_dry_run, "show the effective config and which task the lead would take next, without running it"),
     "run-task": (cmd_run_task, "run one task by hand (no board): worktree -> claude -p -> logs"),
-    "report": (cmd_report, "summary of <logs>/runs.csv: tasks closed, Blocked share, median cost and duration"),
+    "report": (cmd_report, "summary of <logs>/runs.csv: tasks closed, Blocked share, median cost and duration, denied calls by tool (dev run.json)"),
     "repo": (cmd_repo, "repo add <owner/repo>: clone, add to [repos], /inspect task; prints what is left by hand"),
     **LEAD_COMMANDS,
 }

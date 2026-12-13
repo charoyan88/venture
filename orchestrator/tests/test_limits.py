@@ -406,6 +406,57 @@ class ReportTest(unittest.TestCase):
                      "median cost:     $1.25 per task", "median duration: 10.0 min per task"):
             self.assertIn(line, text)
 
+    def run_json(self, ref, stamp, data):
+        path = self.logs / ref / stamp / "run.json"
+        path.parent.mkdir(parents=True)
+        path.write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf-8")
+
+    def test_denials_are_totalled_by_tool_over_the_window(self):
+        self.run_json("VEN-1", "20261030T100000Z", {"status": "COMPLETE", "denials": {"Bash": 2, "Read": 1}})
+        self.run_json("VEN-2", "20261029T100000Z", {"status": "COMPLETE", "denials": {"Bash": 1}})
+        self.run_json("VEN-3", "20261001T100000Z", {"status": "COMPLETE", "denials": {"Bash": 9}})  # outside
+        self.run_json("VEN-4", "20261030T090000Z", {"status": "COMPLETE"})  # an older run: no field
+        self.run_json("VEN-5", "20261030T090000Z", "not json")
+        self.run_json("VEN-6", "20261030T090000Z", {"denials": ["Bash"]})
+        self.run_json("VEN-7", "20261030T090000Z", {"denials": {"Edit": "x", "Write": -1, "Glob": True}})
+        stats = report.summarize(self.logs, 7, NOW)
+        self.assertEqual(stats["denials"], {"Bash": 3, "Read": 1})
+        self.assertIn("denied calls (dev runs): Bash 3, Read 1", report.format_summary(stats))
+
+    def test_no_denials(self):
+        self.add("VEN-1", 600, 1.0, "Review")
+        self.run_json("VEN-1", "20261030T100000Z", {"status": "COMPLETE"})
+        stats = report.summarize(self.logs, 7, NOW)
+        self.assertEqual(stats["denials"], {})
+        self.assertIn("denied calls (dev runs): none", report.format_summary(stats))
+        self.assertEqual(report.format_summary({k: v for k, v in stats.items() if k != "denials"})[-1],
+                         "denied calls (dev runs): none")
+
+    def test_safe_tool_name_and_run_json_keys_are_sanitized(self):
+        self.assertEqual(report.safe_tool_name("mcp__srv__tool"), "mcp__srv__tool")
+        self.run_json("VEN-1", "20261030T100000Z", {"denials": {"Ba\x1b[2Jsh\nx": 1, "mcp__srv__tool": 2}})
+        stats = report.summarize(self.logs, 7, NOW)
+        self.assertEqual(stats["denials"], {"Ba??2Jsh?x": 1, "mcp__srv__tool": 2})
+        self.assertNotIn("\x1b", "\n".join(report.format_summary(stats)))
+
+    def test_lead_summary_does_not_show_denials(self):
+        log_dir = self.logs / "VEN-1" / "20261030T100000Z"
+        log_dir.mkdir(parents=True)
+        (log_dir / "run.json").write_text(json.dumps({"status": "COMPLETE", "denials": {"Bash": 2}}))
+        out = lead.summary({"ref": "VEN-1", "log_dir": str(log_dir)})
+        self.assertEqual(out["status"], "COMPLETE")
+        self.assertNotIn("denials", out)
+
+    def test_cli_prints_the_denial_totals(self):
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        self.run_json("VEN-1", stamp, {"denials": {"Bash": 2, "Read": 1}})
+        cfg = self.logs / "c.toml"
+        cfg.write_text(f'[paths]\nlog_dir = "{self.logs}"\n')
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(main(["--config", str(cfg), "report", "--days", "7"]), 0)
+        self.assertIn("denied calls (dev runs): Bash 2, Read 1", out.getvalue())
+
     def test_cli_rejects_bad_days(self):
         cfg = self.logs / "c.toml"
         cfg.write_text("")
