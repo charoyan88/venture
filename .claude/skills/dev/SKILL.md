@@ -261,7 +261,7 @@ When docs-maintainer corrects an `enforced-in` path that appears in the **Stale 
 ### Project-specific docs triggers
 
 - New `orchestrator/*.py` module, or a module's job changed → `.claude/docs/architecture.md`.
-- New state file in `~/.local/state/venture/` → `.claude/docs/architecture.md`.
+- New file in an instance's state dir, or a new file in the shared dir (paths from `orchestrator/instance.py`) → `.claude/docs/architecture.md`.
 - New command or test entry point → `.claude/docs/commands.md`.
 
 No mechanical docs checker in this repo.

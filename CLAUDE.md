@@ -56,8 +56,6 @@ Apply to every task, before and during implementation:
 - "Fix the bug" → "Write a test that reproduces it, then make it pass"
 - "Refactor X" → "Ensure tests pass before and after"
 
-For multi-step tasks, state a brief plan with a verification check per step before starting.
-
 **Reuse before invent.** Before creating a new file, service, or abstraction, search the codebase for existing implementations of the same capability. Extend existing code rather than creating parallel implementations. If you must create new code, be ready to justify why existing code did not fit.
 
 Last inspected: 2026-10-31 · Mode: full · Domain-sensitivity: no · Template: 2026-10-27.1

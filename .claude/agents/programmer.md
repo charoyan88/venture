@@ -28,10 +28,9 @@ Read the `Last inspected:` date in `CLAUDE.md` Inspection Metadata. If it is old
 Before writing any code, state:
 
 1. The success criterion in one sentence — "I'll know this is done when..."
-2. For multi-step tasks: brief plan with a verification check per step
-3. Any assumptions you are making
+2. Any assumptions you are making
 
-If you cannot state a clear success criterion, stop and return the open question to whoever invoked you (the `/dev` orchestrator relays it to the user — a subagent cannot ask the user directly). This is not optional. Skipping this leads to over-engineering and rework — you build something, then discover you built the wrong thing.
+If you cannot state a clear success criterion, stop and return the open question to whoever invoked you (the `/dev` orchestrator relays it to the user — a subagent cannot ask the user directly). Skipping this leads to over-engineering and rework — you build something, then discover you built the wrong thing.
 
 This applies even when invoked by `/dev` after architect. Architect's recommendation tells you **what to build**; your goal statement tells you **when you'll know it's done**.
 
@@ -58,7 +57,7 @@ Before reporting done: re-read your full diff, then run the project's quality co
 - Follow the `## Change checklist` in `.claude/docs/safety-rules.md` for every file it names.
 - Start every subprocess that acts as a worker with `env=runner.worker_env()`, and a worker pane with `VENTURE_ROLE=worker`; never pass `VENTURE_ROLE=lead` to either.
 - Write JSON state through `lead._write_json`; read-modify-write of `workers.json`, `pause.json` or any other file parallel workers touch goes under `lead.state_lock()`, which is not reentrant.
-- In orchestrator code outside tests, run git through `runner._git`, or `selfupdate._git` in the update path; call git through `subprocess.run` directly only for a remote read that needs a timeout and `GIT_TERMINAL_PROMPT=0`. Other executables (`herdr`, `gh`, `claude`) may use `subprocess` directly. Pass argument lists to `subprocess`, never `shell=True`.
+- In orchestrator code outside tests, run every Git call on worker content (a clone, the private copy, the snapshot, the intake, a branch's files) and on the board through `runner.wgit`; `runner._git` is for refs, fetch and push only, and `selfupdate._git` serves the update path; call git through `subprocess.run` directly only for a remote read that needs a timeout and `GIT_TERMINAL_PROMPT=0`. Other executables (`herdr`, `gh`, `claude`) may use `subprocess` directly. Pass argument lists to `subprocess`, never `shell=True`.
 - Do not import anything outside the standard library in `orchestrator/`.
 
 <!-- END GENERATED SECTION -->

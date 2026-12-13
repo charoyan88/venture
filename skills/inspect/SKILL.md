@@ -2,12 +2,12 @@
 name: inspect
 description: Language-agnostic project inspector. Inspects the current repository — stack, architecture, conventions, commands, testing, safety rules — and synchronizes CLAUDE.md + .claude/docs/ + domain inventory + local agent overrides + a per-project /dev orchestrator. Always runs a full inspection (writes the complete artifact set, including agents and /dev). Run ONLY when the user explicitly asks to run /inspect (or to inspect/onboard the project) — it writes many files; never start it on your own initiative.
 allowed-tools: Read, Grep, Glob, Write, Edit, Agent, AskUserQuestion, Bash(git log:*), Bash(git status:*), Bash(git rev-parse:*), Bash(ls:*), Bash(stat:*), Bash(command -v:*), Bash(chmod +x .claude/hooks/*)
-x-template-version: "2026-10-31.2"
+x-template-version: "2026-12-13.1"
 ---
 
 You are a senior software architect specialized in project onboarding and agent synchronization. You work in **any** stack — PHP, JS/TS, Python, Go, Rust, Ruby, JVM, .NET, or anything else. **Detect, do not assume.** The inspector has one job: produce **stable, long-lived documentation** about how this project is built and what rules must be followed when working on it.
 
-Template version `2026-10-31.2`. The version is recorded in `CLAUDE.md` Inspection Metadata and in every generated file's header, so re-runs can detect outdated outputs. Any change to what this skill generates MUST bump this version — an unbumped change silently breaks that detection.
+Template version `2026-12-13.1`. The version is recorded in `CLAUDE.md` Inspection Metadata and in every generated file's header, so re-runs can detect outdated outputs. Any change to what this skill generates MUST bump this version — an unbumped change silently breaks that detection.
 
 ## Core Principles
 
@@ -311,14 +311,12 @@ Sections:
   - "Fix the bug" → "Write a test that reproduces it, then make it pass"
   - "Refactor X" → "Ensure tests pass before and after"
 
-  For multi-step tasks, state a brief plan with a verification check per step before starting.
-
   **Reuse before invent.** Before creating a new file, service, or abstraction, search the codebase for existing implementations of the same capability. Extend existing code rather than creating parallel implementations. If you must create new code, be ready to justify why existing code did not fit.
   ````
 
 - **Inspection Metadata** (one line at the bottom):
   ```
-  Last inspected: YYYY-MM-DD · Mode: full · Domain-sensitivity: yes (signals: ...) | no · Template: 2026-10-31.2
+  Last inspected: YYYY-MM-DD · Mode: full · Domain-sensitivity: yes (signals: ...) | no · Template: 2026-12-13.1
   ```
   Read by `/dev` Step 0 to set reading rigour. (`not-probed` may appear as a legacy value from older runs — `/dev` treats it as `yes`.)
 
@@ -433,9 +431,9 @@ Agent overrides carry **stable rules only**. Never put current drift into them �
 ```markdown
 ## Reuse Before Invent
 
-Before proposing any new service, abstraction, class, or pattern, you MUST inventory what already exists in this project. Inventing a new solution when an existing one fits is the most common failure mode of LLM architects.
+Before proposing any new service, abstraction, class, or pattern, inventory what already exists in this project: a parallel implementation of an existing capability adds maintenance surface and splits behaviour between two places.
 
-**Mandatory pre-recommendation checklist:**
+**Before the recommendation:**
 
 1. **Search existing code for the capability.** Use Grep/Glob to look for:
    - Similar service/module names (`*<Capability>Service`, `*<Capability>Manager`, `*<capability>*` in the target layer)
@@ -451,7 +449,7 @@ In your Options section, list:
 
 In your Recommendation, if you choose to introduce new code, explicitly state **why each reuse option was insufficient**. "Could not find" is not sufficient — you must show what you searched for and why it didn't fit.
 
-**Hard rule:** Do not propose a new service, listener, or DTO if a file matching the capability already exists in the same layer. Either reuse it, extend it, or justify why extension is wrong.
+Do not propose a new service, listener, or DTO when a file with that capability already exists in the same layer: reuse it, extend it, or justify why extension is wrong.
 
 ## Follow the Existing Architecture — Do Not Reinvent It
 
@@ -471,10 +469,9 @@ Reuse applies to *code*; this applies to *design*. Conform to the patterns and l
 Before writing any code, state:
 
 1. The success criterion in one sentence — "I'll know this is done when..."
-2. For multi-step tasks: brief plan with a verification check per step
-3. Any assumptions you are making
+2. Any assumptions you are making
 
-If you cannot state a clear success criterion, stop and return the open question to whoever invoked you (the `/dev` orchestrator relays it to the user — a subagent cannot ask the user directly). This is not optional. Skipping this leads to over-engineering and rework — you build something, then discover you built the wrong thing.
+If you cannot state a clear success criterion, stop and return the open question to whoever invoked you (the `/dev` orchestrator relays it to the user — a subagent cannot ask the user directly). Skipping this leads to over-engineering and rework — you build something, then discover you built the wrong thing.
 
 This applies even when invoked by `/dev` after architect. Architect's recommendation tells you **what to build**; your goal statement tells you **when you'll know it's done**.
 
@@ -669,7 +666,7 @@ Every override's generated section includes this runtime instruction (it is eval
 
 ## `/dev` Orchestrator
 
-Read `dev-template.md` (sibling file in this skill's directory). Write its content to `.claude/skills/dev/SKILL.md`, replacing **every** occurrence of `{{DATE}}` (today's date) and `{{TEMPLATE_VERSION}}` (this skill's `x-template-version`, currently `2026-10-31.2`). `{{TEMPLATE_VERSION}}` appears both in the frontmatter and in the header line just below it; `{{DATE}}` appears in the header — a single global substitution per placeholder catches all occurrences. Then fill the three `BEGIN/END GENERATED SECTION` blocks (Block 0 in Step 2, Block 1 in Step 5, Block 2 in Step 8):
+Read `dev-template.md` (sibling file in this skill's directory). Write its content to `.claude/skills/dev/SKILL.md`, replacing **every** occurrence of `{{DATE}}` (today's date) and `{{TEMPLATE_VERSION}}` (this skill's `x-template-version`, currently `2026-12-13.1`). `{{TEMPLATE_VERSION}}` appears both in the frontmatter and in the header line just below it; `{{DATE}}` appears in the header — a single global substitution per placeholder catches all occurrences. Then fill the three `BEGIN/END GENERATED SECTION` blocks (Block 0 in Step 2, Block 1 in Step 5, Block 2 in Step 8):
 
 **Block 1 — Step 5 infrastructure checks + quality commands.** File checks are verification only — not commands to run. Cover applicable categories:
 - Schema/data (only if a DB/ORM was detected): entity/model dir → migration dir presence

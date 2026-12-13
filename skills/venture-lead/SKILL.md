@@ -1,7 +1,7 @@
 ---
 name: venture-lead
 description: The Venture lead cycle - pick a task from the Venture board (Markdown files under the `board/` directory of the instance's state dir, through `venture board ...`), run it through a worker in herdr, open the PR, update the board, hand off at the context limit. Load it only in the Venture lead session (environment VENTURE_ROLE=lead, started by orchestrator/lead-pane.sh, prompt /venture-lead). Never load it in a worker, reviewer, subagent, or any session without VENTURE_ROLE=lead.
-x-template-version: "2026-12-12.3"
+x-template-version: "2026-12-13.1"
 ---
 
 # Venture lead
@@ -396,7 +396,7 @@ pane or logs into your context (see step 3).
    `venture wait-any`, so there is no watch to hand over.
 12. **Only the operator pauses and unpauses the lead.**
 
-Rules 5 and 10–12 of `orc-opus` are the supervising session's; your side is: a PR that
+Rules 5, 10 and 11 of `orc-opus` are the supervising session's alone (rule 12 binds both); your side is: a PR that
 `venture merge` refused is handled as "Result of `venture merge`" says, and you move
 on; you never merge it yourself.
 
