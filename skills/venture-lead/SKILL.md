@@ -45,8 +45,8 @@ State outside your context, all in `<state>` (`state` of `venture paths`):
 Run it in a loop within this session until the session ends (idle or handoff).
 You run as `claude -p`, so finishing your turn ends the session: finish it only
 at step 5 or at the handoff. Before you finish, read your last paragraph: if it is
-a plan or a promise about work not done, do that work now, or it waits for the
-next lead.
+a plan or a promise about work not done, do that work now; only at the handoff
+does it go into `## Handoff` for the next lead.
 
 **1. Reconcile.** Read `lead-journal.md` (its Handoff first, if any), then
 `venture workers`. Reality beats records: `pane_alive`, `status` (from the worker's

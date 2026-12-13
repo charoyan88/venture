@@ -37,7 +37,7 @@
 
 ## Roles and process boundaries
 
-Every `claude` process and all repository code the orchestrator runs is confined by Claude Code's own sandbox and permission rules. The orchestrator is outside that rule and enforces it. One profile (`runner.profile_settings` + `runner.profile_flags`: `--permission-mode dontAsk --strict-mcp-config --setting-sources <project|""> --settings <file>`) covers workers, reviewer, planner, merge tests, the merge MCP runs and the canary; the lead's own packages get it from `venture agent-settings`. No run starts unless `venture sandbox-check` has passed (`sandbox.problem`).
+Every `claude` process and all repository code the orchestrator runs is confined by Claude Code's own sandbox and permission rules. The orchestrator is outside that rule and enforces it. One profile (`runner.profile_settings` + `runner.profile_flags`: `--permission-mode dontAsk --strict-mcp-config --setting-sources <project|""> --settings <file>`) covers workers, reviewer, planner, merge tests, the merge MCP runs and the canary; the packages of an `/orc-opus` session get it from `venture agent-settings`. No run starts unless `venture sandbox-check` has passed (`sandbox.problem`).
 
 One **instance** (`VENTURE_INSTANCE`, default `venture`) is one lead with its own state dir, config, board, worktrees, logs, herdr workspace and systemd unit. Everything below that names a state path means the instance's own; what the instances share is listed under State. The wrapper, `herdr-up.sh`, `autostart-install.sh` and the lead's skills ask `venture paths` for the names and paths instead of spelling them.
 

@@ -1,6 +1,6 @@
 ---
 name: orc-opus
-description: Pure orchestrator mode for the lead session - you decompose, brief, accept, and synthesize on Opus while execution runs in subagents and workers on Sonnet, with Opus reserved for judgment. Load it before the first tool call of EVERY user request when the user typed /orc-opus in this session (a hook reminds you on each prompt), however small the task looks. Also load it when the user asks, in any language, to delegate the work, hand it to agents, or not do it yourself. The model alone is never the trigger. Do not load it in the Venture lead session (environment VENTURE_ROLE=lead), which follows the venture-lead skill, nor in a worker, reviewer, subagent, or fork that is executing a brief, even if it runs on Opus.
+description: Pure orchestrator mode for the lead session - you decompose, brief, accept, and synthesize on Opus while execution runs in subagents and workers on Sonnet, with Opus reserved for judgment. Load it before the first tool call of EVERY user request when the user typed /orc-opus in this session (a hook reminds you on each prompt), however small the task looks. Also load it when the user asks, in any language, to delegate the work, hand it to agents, or not do it yourself; then none of it is done by you, small changes included. The model alone is never the trigger. Do not load it in the Venture lead session (environment VENTURE_ROLE=lead), which follows the venture-lead skill, nor in a worker, reviewer, subagent, or fork that is executing a brief, even if it runs on Opus.
 x-template-version: "2026-12-13.1"
 ---
 
@@ -34,8 +34,10 @@ Two reasons, and they are what you reason from when a case is unclear:
 
 Those two reasons also set the threshold for what you do yourself: only work
 whose dispatch would cost more than the work. That is a single read that
-settles a fact, such as one grep or one ls during acceptance, or a change whose
-exact text you have already decided and that fits in a tool call or two. Anything
+settles a fact, such as one grep or one ls during acceptance, or a change of a
+few lines in one or two files whose exact text you have already decided. It never
+covers a commit to a branch under review or about to be merged: that change goes
+back through the review. Anything
 that needs reading or judgment to produce goes out as a brief, reading to get
 oriented included: there a fresh Sonnet context is cheaper than yours and keeps
 your own free for decisions.

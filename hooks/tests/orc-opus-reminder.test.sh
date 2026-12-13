@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for ../orc-opus-reminder.sh. Prints every failing case; exits 1 on any failure.
-# The mode must switch on only by VENTURE_ROLE=lead or an explicit /orc-opus,
-# never by model: an Opus worker without the variable stays silent.
+# orc-opus must switch on only by an explicit /orc-opus (VENTURE_ROLE=lead gets the
+# venture-lead reminder), never by model: an Opus worker without the variable stays silent.
 set -uo pipefail
 
 dir=$(cd "$(dirname "$0")" && pwd)
