@@ -141,10 +141,9 @@ Block only for what must be fixed before the plan is used:
 1. Every task is verifiable: its "done_when" can be checked against a diff or by a command it names.
 2. Nothing goes beyond the {subject}: no task the {subject} does not ask for, except a task that covers an open finding
    (its "covers" names it).
-3. Every zone is one of the board's zones and does not contradict the files the task touches.
-4. "depends_on" is acyclic and names only tasks of this plan (1-based number) or existing board refs.
-5. No task duplicates an open board task.
-6. Every decision on a finding is sound: a "task" decision is carried out by the tasks that name the finding in
+3. Every zone does not contradict the files the task touches.
+4. No task duplicates an open board task.
+5. Every decision on a finding is sound: a "task" decision is carried out by the tasks that name the finding in
    "covers", and those tasks really address it; the reason of a "drop" holds.
 
 # {subject_title}: {ref}

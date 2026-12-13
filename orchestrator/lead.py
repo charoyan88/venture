@@ -98,7 +98,8 @@ RUNS_FIELDS = ["time", "event", "ref", "status", "cost_usd", "context_tokens", "
 # Files a worker must never get into a commit (__pycache__, *.pyc, .env, logs).
 JUNK_PATTERNS = ["__pycache__/*", "*/__pycache__/*", "*.pyc", ".env", "*/.env", ".env.*", "*/.env.*",
                  "*.log", "logs/*", "*/logs/*", ".venture-staged", ".venture-staged/*",
-                 runner.METADATA_DIR, f"{runner.METADATA_DIR}/*"]  # .venture/: a run's own notes, never in a PR
+                 runner.METADATA_DIR, f"{runner.METADATA_DIR}/*",  # .venture/: a run's own notes, never in a PR
+                 "CLAUDE.local.md", "*/CLAUDE.local.md"]  # personal instructions Claude Code reads: never in a PR
 JUNK_ALLOWED = [".env.example", "*/.env.example"]
 
 # A headless worker cannot write to a path with a `.claude` segment: it stages `.claude/<rest>` as
@@ -1529,9 +1530,12 @@ def cmd_workers(config) -> dict:
                     "page": worker.get("page"), "pr": worker.get("pr")})
     journal = state_dir() / "lead-journal.md"
     held = hold(config)
+    context = _read_json(state_dir() / "lead-context.json", {})
+    context = context if isinstance(context, dict) else {}
     return {"workers": out, "max_parallel": config.limits.max_parallel,
             "free_slots": 0 if held else max(config.limits.max_parallel - len(out), 0), "hold": held,
-            "journal": str(journal), "journal_chars": len(journal.read_text(encoding="utf-8")) if journal.exists() else 0}
+            "journal": str(journal), "journal_chars": len(journal.read_text(encoding="utf-8")) if journal.exists() else 0,
+            "context_tokens": context.get("tokens"), "context_limit": context.get("limit")}
 
 
 # --- Parallel work: what starts now, PRs that conflict with main ------------------

@@ -163,6 +163,6 @@ def format_summary(stats: dict) -> list[str]:
                                if share is not None else "n/a"),
         "median cost:     " + (f"${cost:.2f} per task" if cost is not None else "n/a"),
         "median duration: " + (f"{duration / 60:.1f} min per task" if duration is not None else "n/a"),
-        "denied calls (dev runs): " + (", ".join(f"{name} {count}" for name, count in sorted(denials.items()))
-                               if denials else "none"),
+        "denied calls:    " + (", ".join(f"{name} {count}" for name, count in sorted(denials.items()))
+                              if denials else "none") + " (dev runs)",
     ]

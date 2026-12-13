@@ -69,7 +69,7 @@ class LeadTestBase(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         os.environ.pop("VENTURE_ROLE", None)  # the files board reads it; restored with the patched environment
-        for name in ("VENTURE_INSTANCE", "VENTURE_SHARED_DIR"):  # the default instance, its shared dir next to state
+        for name in ("VENTURE_INSTANCE", "VENTURE_CONFIG", "VENTURE_SHARED_DIR"):  # the default instance, its shared dir next to state
             os.environ.pop(name, None)
         seed_sandbox()  # a passing sandbox check for the fake `claude` above: no canary in tests of other things
 
@@ -630,6 +630,10 @@ class CommitTest(LeadTestBase):
                                          "x.pyc", "deep/logs/y"]),
                          ["a/.env.local", "deep/logs/y", "logs/x.txt", "x.pyc"])
 
+    def test_claude_local_md_is_junk_at_the_top_and_in_a_subdirectory(self):
+        self.assertEqual(lead.find_junk(["CLAUDE.local.md", "pkg/CLAUDE.local.md", "CLAUDE.md", "pkg/CLAUDE.md"]),
+                         ["CLAUDE.local.md", "pkg/CLAUDE.local.md"])
+
 
 class TakeTest(LeadTestBase):
     """What `venture worker-run` does after claude: the clone's files become the intake, or the run ends INCOMPLETE."""
@@ -962,6 +966,16 @@ class PrFinishTest(LeadTestBase):
         out = lead.cmd_workers(self.config)
         self.assertEqual(out["free_slots"], 1)
         self.assertEqual((out["workers"][0]["ref"], out["workers"][0]["pane_alive"]), ("VEN-14", False))
+
+    def test_workers_reports_the_lead_context_from_the_hook_file_or_null(self):
+        out = lead.cmd_workers(self.config)
+        self.assertEqual((out["context_tokens"], out["context_limit"]), (None, None))
+        lead._write_json(lead.state_dir() / "lead-context.json", {"tokens": 120_000, "limit": 250_000})
+        out = lead.cmd_workers(self.config)
+        self.assertEqual((out["context_tokens"], out["context_limit"]), (120_000, 250_000))
+        (lead.state_dir() / "lead-context.json").write_text("not json")
+        out = lead.cmd_workers(self.config)
+        self.assertEqual((out["context_tokens"], out["context_limit"]), (None, None))
 
 
 # Fake `gh`: records its argv, one argument per line, to GH_ARGV and prints a PR URL.
