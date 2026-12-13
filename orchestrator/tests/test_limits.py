@@ -421,16 +421,31 @@ class ReportTest(unittest.TestCase):
         self.run_json("VEN-7", "20261030T090000Z", {"denials": {"Edit": "x", "Write": -1, "Glob": True}})
         stats = report.summarize(self.logs, 7, NOW)
         self.assertEqual(stats["denials"], {"Bash": 3, "Read": 1})
-        self.assertIn("denied calls:    Bash 3, Read 1", report.format_summary(stats))
+        self.assertIn("denied calls (dev runs): Bash 3, Read 1", report.format_summary(stats))
 
     def test_no_denials(self):
         self.add("VEN-1", 600, 1.0, "Review")
         self.run_json("VEN-1", "20261030T100000Z", {"status": "COMPLETE"})
         stats = report.summarize(self.logs, 7, NOW)
         self.assertEqual(stats["denials"], {})
-        self.assertIn("denied calls:    none", report.format_summary(stats))
+        self.assertIn("denied calls (dev runs): none", report.format_summary(stats))
         self.assertEqual(report.format_summary({k: v for k, v in stats.items() if k != "denials"})[-1],
-                         "denied calls:    none")
+                         "denied calls (dev runs): none")
+
+    def test_safe_tool_name_and_run_json_keys_are_sanitized(self):
+        self.assertEqual(report.safe_tool_name("mcp__srv__tool"), "mcp__srv__tool")
+        self.run_json("VEN-1", "20261030T100000Z", {"denials": {"Ba\x1b[2Jsh\nx": 1, "mcp__srv__tool": 2}})
+        stats = report.summarize(self.logs, 7, NOW)
+        self.assertEqual(stats["denials"], {"Ba?[2Jsh?x": 1, "mcp__srv__tool": 2})
+        self.assertNotIn("\x1b", "\n".join(report.format_summary(stats)))
+
+    def test_lead_summary_does_not_show_denials(self):
+        log_dir = self.logs / "VEN-1" / "20261030T100000Z"
+        log_dir.mkdir(parents=True)
+        (log_dir / "run.json").write_text(json.dumps({"status": "COMPLETE", "denials": {"Bash": 2}}))
+        out = lead.summary({"ref": "VEN-1", "log_dir": str(log_dir)})
+        self.assertEqual(out["status"], "COMPLETE")
+        self.assertNotIn("denials", out)
 
     def test_cli_prints_the_denial_totals(self):
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -440,7 +455,7 @@ class ReportTest(unittest.TestCase):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             self.assertEqual(main(["--config", str(cfg), "report", "--days", "7"]), 0)
-        self.assertIn("denied calls:    Bash 2, Read 1", out.getvalue())
+        self.assertIn("denied calls (dev runs): Bash 2, Read 1", out.getvalue())
 
     def test_cli_rejects_bad_days(self):
         cfg = self.logs / "c.toml"

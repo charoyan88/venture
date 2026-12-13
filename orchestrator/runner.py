@@ -28,7 +28,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from orchestrator import instance
+from orchestrator import instance, report
 from orchestrator.config import DEFAULT_MODELS, DEFAULT_WORKER_EFFORT
 
 STREAM_LOG = "stdout.jsonl"
@@ -154,7 +154,7 @@ class RunResult:
     duration_sec: float | None = None
     resets_at: str | None = None  # RATE_LIMITED: when the limit resets, if the error says
     model: str | None = None
-    denials: dict = field(default_factory=dict)  # tool name -> refused calls; counts only, never the input
+    denials: dict[str, int] = field(default_factory=dict)  # tool name -> refused calls; counts only, never the input
 
 
 def slugify(title: str, max_len: int = 40) -> str:
@@ -1556,7 +1556,7 @@ def _denial_counts(data: dict) -> dict:
     for entry in denials if isinstance(denials, list) else []:
         name = entry.get("tool_name") if isinstance(entry, dict) else None
         if isinstance(name, str) and name:
-            name = _printable(name)[:100]  # worker output: keep the key short and printable
+            name = report.safe_tool_name(name)  # worker output: a short key of plain characters
             counts[name] = counts.get(name, 0) + 1
     return counts
 

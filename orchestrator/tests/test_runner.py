@@ -708,12 +708,14 @@ class DenialCountsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(runner._collect(Path(tmp), False, 0)["denials"], {})
 
-    def test_run_result_carries_denials_into_run_json(self):
-        run = runner.RunResult(status="COMPLETE", question=None, has_commits=False, uncommitted=False, branch="b",
-                               log_dir="l", denials={"Bash": 2})
-        self.assertEqual(json.loads(json.dumps(runner.asdict(run)))["denials"], {"Bash": 2})
-        self.assertEqual(runner.RunResult(status="COMPLETE", question=None, has_commits=False, uncommitted=False,
-                                          branch="b", log_dir="l").denials, {})
+    def test_names_are_made_safe_to_print(self):
+        long_name = "x" * 300
+        info = self.collect(permission_denials=[{"tool_name": "Ba\x1b[2Jsh\nx"}, {"tool_name": "mcp__srv__tool"},
+                                                {"tool_name": long_name}])
+        self.assertEqual(info["denials"], {"Ba?[2Jsh?x": 1, "mcp__srv__tool": 1, "x" * 100: 1})
+        for name in info["denials"]:
+            self.assertLessEqual(len(name), 100)
+            self.assertTrue(name.isprintable())
 
 
 _REAL_WAIT = subprocess.Popen.wait

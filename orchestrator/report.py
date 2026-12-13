@@ -8,6 +8,7 @@ A review round and a review fix get their row as they end, with their own outcom
 import csv
 import json
 import os
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from statistics import median
@@ -98,26 +99,35 @@ def _task_median(rows: list[dict], key: str) -> float | None:
     return median(totals.values()) if totals else None
 
 
+def safe_tool_name(name: str) -> str:
+    """A tool name from worker output or a run.json, safe to print: anything outside [A-Za-z0-9_.:-] becomes `?`."""
+    return re.sub(r"[^A-Za-z0-9_.:-]", "?", name)[:100]
+
+
 def denial_totals(log_dir: Path, since: datetime) -> dict[str, int]:
-    """Refused tool calls by tool name over the runs started since `since`: the `denials` of each
-    <log_dir>/<ref>/<stamp>/run.json. A run without the field (an older run) or with a broken file adds nothing."""
+    """Refused tool calls by tool name over the dev runs started since `since`: the `denials` of each
+    <log_dir>/<ref>/<stamp>/run.json (review fixes and rebases write no run.json). A run without the field (an older
+    run) or with a broken file adds nothing."""
     totals: dict[str, int] = {}
     try:
-        paths = sorted(Path(log_dir).glob("*/*/run.json"))
+        paths = Path(log_dir).glob("*/*/run.json")
+        for path in paths:
+            try:
+                started = datetime.strptime(path.parent.name, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+                if started < since:
+                    continue
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            denials = data.get("denials") if isinstance(data, dict) else None
+            if not isinstance(denials, dict):
+                continue
+            for name, count in denials.items():
+                if isinstance(count, int) and not isinstance(count, bool) and count > 0:
+                    name = safe_tool_name(name)
+                    totals[name] = totals.get(name, 0) + count
     except OSError:
-        return totals
-    for path in paths:
-        try:
-            started = datetime.strptime(path.parent.name, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        denials = data.get("denials") if isinstance(data, dict) else None
-        if started < since or not isinstance(denials, dict):
-            continue
-        for name, count in denials.items():
-            if isinstance(count, int) and not isinstance(count, bool) and count > 0:
-                totals[name] = totals.get(name, 0) + count
+        pass
     return totals
 
 
@@ -153,6 +163,6 @@ def format_summary(stats: dict) -> list[str]:
                                if share is not None else "n/a"),
         "median cost:     " + (f"${cost:.2f} per task" if cost is not None else "n/a"),
         "median duration: " + (f"{duration / 60:.1f} min per task" if duration is not None else "n/a"),
-        "denied calls:    " + (", ".join(f"{name} {count}" for name, count in sorted(denials.items()))
+        "denied calls (dev runs): " + (", ".join(f"{name} {count}" for name, count in sorted(denials.items()))
                                if denials else "none"),
     ]
