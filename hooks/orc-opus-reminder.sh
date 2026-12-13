@@ -3,11 +3,11 @@
 # Orchestrator mode is switched on explicitly, never by model: workers and
 # reviewers may run on Opus too and must not turn into orchestrators.
 #   VENTURE_ROLE=lead in the environment (set by the Venture `lead` pane wrapper)
-#     -> remind on every SessionStart and UserPromptSubmit.
+#     -> on every SessionStart and UserPromptSubmit, send it to the venture-lead skill, not orc-opus.
 #   A prompt starting with /orc-opus -> mark this session and remind; later
 #     prompts (and SessionStart after compact/resume) in that session remind too.
 # Anything else -> silent. Always exits 0.
-lead_msg="Venture lead session (VENTURE_ROLE=lead): orchestrator mode (skill orc-opus) is mandatory for every request. If the orc-opus skill has not been loaded in this session yet, invoke it with the Skill tool before any other tool call; if it is already loaded, keep following it. Exception: a subagent, fork or worker executing a brief just executes."
+lead_msg="Venture lead session (VENTURE_ROLE=lead): follow the venture-lead skill for every request, and do not load orc-opus, which is for sessions started with /orc-opus. If venture-lead has not been loaded in this session yet, invoke it with the Skill tool before any other tool call; if it is already loaded, keep following it. Exception: a subagent, fork or worker executing a brief just executes."
 explicit_msg="Orchestrator mode was switched on with /orc-opus in this session: keep following the orc-opus skill for every request. If it has not been loaded yet, invoke it with the Skill tool before any other tool call. Exception: a subagent, fork or worker executing a brief just executes."
 
 input=$(cat 2>/dev/null)

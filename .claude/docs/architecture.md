@@ -9,7 +9,7 @@
 | `skills/inspect/` | Inspector plus its templates (`skills/inspect/dev-template.md`, `skills/inspect/domain-template.md`, `skills/inspect/read-only-bash-hook.sh`) |
 | `skills/venture-*` | Steps of the lead session; each wraps `venture <command>` plus board actions (`venture board …`) |
 | `skills/_shared/secret-paths.md` | Secret list shared by `/inspect`, `/docs-sync`, `/domain-rules` |
-| `hooks/orc-opus-reminder.sh` | SessionStart and UserPromptSubmit hook for orchestrator mode |
+| `hooks/orc-opus-reminder.sh` | SessionStart and UserPromptSubmit hook: keeps a `/orc-opus` session in orchestrator mode and points the Venture lead (`VENTURE_ROLE=lead`) at `venture-lead` |
 | `hooks/orc-opus-budget.sh` | PostToolUse hook: context budget of a `/orc-opus` session, standalone (no `orchestrator` import, no `venture`); `install.sh` wires it into `~/.claude/settings.json` |
 | `hooks/agent-confine.sh` | PreToolUse hook: confines the Agent-tool subagents of any session to their project (Read, Grep, Glob, Edit, Write, NotebookEdit, TodoWrite, SubagentHandback; Bash only as one read-only search command `rg`/`grep`/`find`/`ls`/`cat`/`head`/`tail`/`wc` with single-quoted patterns and project-confined paths; no MCP); standalone, wired by `install.sh`; allows everything when the call has no `agent_id` |
 | `orchestrator/` | The dispatcher package; `python3 -m orchestrator <command>` or `orchestrator/bin/venture <command>` |
@@ -37,7 +37,7 @@
 
 ## Roles and process boundaries
 
-Every `claude` process and all repository code the orchestrator runs is confined by Claude Code's own sandbox and permission rules. The orchestrator is outside that rule and enforces it. One profile (`runner.profile_settings` + `runner.profile_flags`: `--permission-mode dontAsk --strict-mcp-config --setting-sources <project|""> --settings <file>`) covers workers, reviewer, planner, merge tests, the merge MCP runs and the canary; the lead's own packages get it from `venture agent-settings`. No run starts unless `venture sandbox-check` has passed (`sandbox.problem`).
+Every `claude` process and all repository code the orchestrator runs is confined by Claude Code's own sandbox and permission rules. The orchestrator is outside that rule and enforces it. One profile (`runner.profile_settings` + `runner.profile_flags`: `--permission-mode dontAsk --strict-mcp-config --setting-sources <project|""> --settings <file>`) covers workers, reviewer, planner, merge tests, the merge MCP runs and the canary; the packages of an `/orc-opus` session get it from `venture agent-settings`. No run starts unless `venture sandbox-check` has passed (`sandbox.problem`).
 
 One **instance** (`VENTURE_INSTANCE`, default `venture`) is one lead with its own state dir, config, board, worktrees, logs, herdr workspace and systemd unit. Everything below that names a state path means the instance's own; what the instances share is listed under State. The wrapper, `herdr-up.sh`, `autostart-install.sh` and the lead's skills ask `venture paths` for the names and paths instead of spelling them.
 
