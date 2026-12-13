@@ -712,7 +712,7 @@ class DenialCountsTest(unittest.TestCase):
         long_name = "x" * 300
         info = self.collect(permission_denials=[{"tool_name": "Ba\x1b[2Jsh\nx"}, {"tool_name": "mcp__srv__tool"},
                                                 {"tool_name": long_name}])
-        self.assertEqual(info["denials"], {"Ba?[2Jsh?x": 1, "mcp__srv__tool": 1, "x" * 100: 1})
+        self.assertEqual(info["denials"], {"Ba??2Jsh?x": 1, "mcp__srv__tool": 1, "x" * 100: 1})
         for name in info["denials"]:
             self.assertLessEqual(len(name), 100)
             self.assertTrue(name.isprintable())

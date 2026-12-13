@@ -436,7 +436,7 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(report.safe_tool_name("mcp__srv__tool"), "mcp__srv__tool")
         self.run_json("VEN-1", "20261030T100000Z", {"denials": {"Ba\x1b[2Jsh\nx": 1, "mcp__srv__tool": 2}})
         stats = report.summarize(self.logs, 7, NOW)
-        self.assertEqual(stats["denials"], {"Ba?[2Jsh?x": 1, "mcp__srv__tool": 2})
+        self.assertEqual(stats["denials"], {"Ba??2Jsh?x": 1, "mcp__srv__tool": 2})
         self.assertNotIn("\x1b", "\n".join(report.format_summary(stats)))
 
     def test_lead_summary_does_not_show_denials(self):
