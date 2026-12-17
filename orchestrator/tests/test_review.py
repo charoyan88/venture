@@ -144,12 +144,14 @@ class PromptTest(unittest.TestCase):
                      "every CLAUDE.md in a directory on the path from the repository root to a changed file "
                      "(ancestors included)",
                      ".claude/docs/testing.md when the diff adds or changes tests",
-                     "duplicates something the repository already has, and should have extended or reused, "
-                     "is blocking: cite the existing code",
-                     "The complexity of the change must match the task",
+                     "a security problem, or a rule below.",
+                     "Reuse: a new file or helper that duplicates existing code the change should have extended "
+                     "is blocking when you can cite that code and say what goes wrong, such as two copies to "
+                     "keep in step.",
                      "judge the change by the rule as it was before the diff; weakening a rule that the task "
                      "did not ask to change is blocking"):
             self.assertIn(part, flat)
+        self.assertNotIn("must match the task", flat)
 
     def test_prompt_says_when_done_section_is_missing(self):
         self.assertIn("no such section", review.build_review_prompt("T", "Spec", "+x"))

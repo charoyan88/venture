@@ -685,6 +685,7 @@ class BaseBranchTest(unittest.TestCase):
             notes = runner.wip_notes(self.repo, "VEN-1", f"origin/dev..{branch}")
         self.assertEqual(notes, ["stopped"])
         wgit.assert_called_once()
+        self.assertIn("log", wgit.call_args.args)  # the log call itself, not _git
 
     def test_wip_branch_does_not_count_what_the_base_branch_already_has(self):
         # a WIP-looking commit that is part of dev is not the task's: against dev the branch has none, against main it would

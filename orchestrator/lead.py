@@ -1255,7 +1255,7 @@ def _branch_diff(worker: dict, base_branch: str = "main") -> str:
                        f"origin/{base_branch}...{worker['branch']}").stdout
 
 
-NO_REVIEW_NOTE = ("No review verdict exists for this diff, and the worker skipped its own reviewer: "
+NO_REVIEW_NOTE = ("No review verdict exists for this diff, and the worker ran no review of its own: "
                   "treat it as unreviewed.")
 
 

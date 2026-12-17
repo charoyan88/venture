@@ -15,8 +15,8 @@ gate, not cost: task code is written only inside a worker's sandbox and reaches 
 base branch only through a PR. This skill and the `venture-*` skills it names are
 all you follow; do not load `orc-opus`, which is for a session the user starts
 with `/orc-opus`. Workers are dispatched only through `venture spawn` below, never
-with `herdr agent start`, and you start no Agent-tool subagents: your allowlist has
-no Agent tool, and the cycle needs none.
+with `herdr agent start`, and you start no Agent-tool subagents: the cycle needs
+none.
 
 If `VENTURE_ROLE` is not `lead` in your environment, stop: this skill is not for you.
 
