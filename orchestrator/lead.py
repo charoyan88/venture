@@ -1255,6 +1255,10 @@ def _branch_diff(worker: dict, base_branch: str = "main") -> str:
                        f"origin/{base_branch}...{worker['branch']}").stdout
 
 
+NO_REVIEW_NOTE = ("No review verdict exists for this diff, and the worker ran no review of its own: "
+                  "treat it as unreviewed.")
+
+
 def _review_round(config, worker: dict, state: dict) -> str | None:
     """One review pass, recorded and published; returns why there is no verdict, if so."""
     number = len(state["rounds"]) + 1
@@ -1382,13 +1386,16 @@ def cmd_review(config, ref: str) -> dict:
         raise LeadError(f"{ref} has no PR yet")
     _pr_ref(worker["pr"])  # a bad URL must stop us before any run, not after
     state = worker.get("review") or {"rounds": [], "fixed": False}
+    judging = False  # inside a review pass: a stop here leaves the diff with no verdict
     try:
         while True:
             if not state["rounds"] or (state["fixed"] and len(state["rounds"]) == 1):
+                judging = True
                 reason = _review_round(config, worker, state)
+                judging = False
                 update_worker(ref, review=state)
                 if reason:
-                    return _review_done(ref, worker, state, "Blocked", reason)
+                    return _review_done(ref, worker, state, "Blocked", f"{reason}. {NO_REVIEW_NOTE}")
             last = state["rounds"][-1]
             if last["verdict"] == "GO":
                 return _review_done(ref, worker, state, "Review")
@@ -1400,7 +1407,7 @@ def cmd_review(config, ref: str) -> dict:
             if reason:
                 return _review_done(ref, worker, state, "Blocked", reason)
     except (runner.RunnerError, OSError) as exc:
-        return _review_done(ref, worker, state, "Blocked", str(exc))
+        return _review_done(ref, worker, state, "Blocked", f"{exc}. {NO_REVIEW_NOTE}" if judging else str(exc))
 
 
 def _release_branch(worker: dict) -> str | None:

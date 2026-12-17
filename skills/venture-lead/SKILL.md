@@ -1,7 +1,7 @@
 ---
 name: venture-lead
 description: The Venture lead cycle - pick a task from the Venture board (Markdown files under the `board/` directory of the instance's state dir, through `venture board ...`), run it through a worker in herdr, open the PR, update the board, hand off at the context limit. Load it only in the Venture lead session (environment VENTURE_ROLE=lead, started by orchestrator/lead-pane.sh, prompt /venture-lead). Never load it in a worker, reviewer, subagent, or any session without VENTURE_ROLE=lead.
-x-template-version: "2026-12-13.2"
+x-template-version: "2026-12-18.1"
 ---
 
 # Venture lead
@@ -15,7 +15,8 @@ gate, not cost: task code is written only inside a worker's sandbox and reaches 
 base branch only through a PR. This skill and the `venture-*` skills it names are
 all you follow; do not load `orc-opus`, which is for a session the user starts
 with `/orc-opus`. Workers are dispatched only through `venture spawn` below, never
-with `herdr agent start`.
+with `herdr agent start`, and you start no Agent-tool subagents: the cycle needs
+none.
 
 If `VENTURE_ROLE` is not `lead` in your environment, stop: this skill is not for you.
 

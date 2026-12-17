@@ -531,7 +531,7 @@ def wip_notes(repo: Path, ref: str, revs: str) -> list[str]:
 
     An empty body still counts as a WIP commit: go by the list's length, not by a note's truth.
     """
-    out = _git(repo, "log", "-z", "--format=%s%n%b", revs).stdout
+    out = wgit(repo, "log", "-z", "--format=%s%n%b", revs).stdout
     records = (record.partition("\n") for record in out.split("\0"))
     return [body.strip() for subject, _, body in records if is_wip(ref, subject)]
 
