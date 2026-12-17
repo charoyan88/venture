@@ -318,6 +318,19 @@ class RunTaskTest(unittest.TestCase):
         self.assertEqual(result.status, "COMPLETE")
         self.assertEqual(git(self.repo, "rev-parse", "task/VEN-5-runner"), self.origin_tip)
 
+    def test_run_task_never_asks_for_the_dispatcher_review(self):
+        # `venture run-task` opens no PR and has no `venture review` after it: /dev must keep its own reviewer.
+        seed = self.dir / "seed"
+        (seed / ".claude" / "skills" / "dev").mkdir(parents=True)
+        (seed / ".claude" / "skills" / "dev" / "SKILL.md").write_text("dev\n")
+        git(seed, "add", ".claude")
+        git(seed, "commit", "-qm", "dev skill")
+        git(seed, "push", "-q", "origin", "HEAD:main")
+        self.run_mode("no-result")
+        prompt = json.loads(self.record.read_text())["argv"][1]
+        self.assertTrue(prompt.startswith("/dev [HEADLESS] ORC-4. Runner\n\nDo the thing."), prompt[:80])
+        self.assertNotIn("[DISPATCHER-REVIEW]", prompt)
+
     def test_worker_never_inherits_lead_role(self):
         with mock.patch.dict(os.environ, {"VENTURE_ROLE": "lead"}):
             self.run_mode("commit")
@@ -663,6 +676,15 @@ class BaseBranchTest(unittest.TestCase):
         self.push("dev", "on dev, not WIP")
         branch = self.wip_on_top_of("dev")
         self.assertEqual(runner.wip_branch(self.repo, "VEN-1", "dev"), branch)
+
+    def test_wip_notes_read_the_commit_bodies_through_wgit(self):
+        # the bodies are text a worker wrote: they go through the scrubbed Git, not the operator's own
+        self.push("dev", "on dev, not WIP")
+        branch = self.wip_on_top_of("dev")
+        with mock.patch.object(runner, "wgit", wraps=runner.wgit) as wgit:
+            notes = runner.wip_notes(self.repo, "VEN-1", f"origin/dev..{branch}")
+        self.assertEqual(notes, ["stopped"])
+        wgit.assert_called_once()
 
     def test_wip_branch_does_not_count_what_the_base_branch_already_has(self):
         # a WIP-looking commit that is part of dev is not the task's: against dev the branch has none, against main it would

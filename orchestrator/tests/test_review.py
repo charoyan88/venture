@@ -141,7 +141,12 @@ class PromptTest(unittest.TestCase):
         flat = " ".join(review.build_review_prompt("T", "Spec", "+x").split())
         for part in ("CLAUDE.md", ".claude/docs/safety-rules.md", ".claude/docs/domain/*.md",
                      "breaks a documented project rule", "Style and undocumented preferences do not block",
-                     "any CLAUDE.md in a directory that contains changed files",
+                     "every CLAUDE.md in a directory on the path from the repository root to a changed file "
+                     "(ancestors included)",
+                     ".claude/docs/testing.md when the diff adds or changes tests",
+                     "duplicates something the repository already has, and should have extended or reused, "
+                     "is blocking: cite the existing code",
+                     "The complexity of the change must match the task",
                      "judge the change by the rule as it was before the diff; weakening a rule that the task "
                      "did not ask to change is blocking"):
             self.assertIn(part, flat)
@@ -308,6 +313,8 @@ class ReviewLoopTest(ReviewTestBase):
         self.assertEqual((result["verdict"], result["outcome"]), ("BLOCK", "Blocked"))
         self.assertEqual(result["findings"], FINDING)
         self.assertEqual(len(result["rounds"]), 2)
+        self.assertEqual(result["reason"], "second BLOCK after the fix")
+        self.assertNotIn(lead.NO_REVIEW_NOTE, result["reason"])  # a real verdict exists
 
     def test_uncommitted_fix_is_committed_and_pushed(self):
         self.with_pr()
@@ -432,6 +439,28 @@ class ReviewLoopTest(ReviewTestBase):
                 git(self.repo, "branch", "-qD", BRANCH)
                 git(self.repo, "push", "-q", "origin", "--delete", BRANCH)
                 self.calls_file.unlink()
+
+    def test_a_blocked_review_without_a_verdict_says_the_diff_is_unreviewed(self):
+        self.with_pr()
+        result = self.review("no-verdict")
+        self.assertEqual(result["outcome"], "Blocked")
+        self.assertIn("no verdict", result["reason"])
+        self.assertTrue(result["reason"].endswith(lead.NO_REVIEW_NOTE), result["reason"])
+        self.assertIn("treat it as unreviewed", lead.get_worker("VEN-14")["review_result"]["reason"])
+
+    def test_a_runner_error_in_the_review_says_the_diff_is_unreviewed(self):
+        self.with_pr()
+        with mock.patch.object(review, "run_review", side_effect=runner.RunnerError("sandbox is off")):
+            result = self.review("go")
+        self.assertEqual(result["outcome"], "Blocked")
+        self.assertTrue(result["reason"].startswith("sandbox is off"), result["reason"])
+        self.assertTrue(result["reason"].endswith(lead.NO_REVIEW_NOTE), result["reason"])
+
+    def test_an_oserror_in_the_fix_does_not_claim_the_diff_is_unreviewed(self):
+        self.with_pr()
+        with mock.patch.object(lead, "_review_fix", side_effect=OSError("disk full")):
+            result = self.review("block")
+        self.assertNotIn(lead.NO_REVIEW_NOTE, result["reason"])  # the BLOCK verdict exists
 
     def test_empty_diff_is_blocked_without_a_reviewer(self):
         self.with_pr()
